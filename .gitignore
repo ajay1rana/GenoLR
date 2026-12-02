@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# casework data must never be committed
+*.hid
+*.fsa
+casework/
+Validation*/
+.genolr/

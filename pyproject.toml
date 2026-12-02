@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "genolr"
+version = "1.0.0"
+description = "Open-source probabilistic genotyping in Python: semi-continuous and continuous likelihood ratio models for forensic STR profiles"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Ajay Kumar Rana"}]
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.24", "scipy>=1.10", "matplotlib>=3.7", "reportlab>=3.6"]
+keywords = ["forensic", "DNA", "STR", "mixture", "likelihood ratio", "probabilistic genotyping", "semi-continuous model", "continuous model"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+  "Intended Audience :: Science/Research",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+genolr = "genolr.cli:main"
+
+[project.gui-scripts]
+genolr-gui = "genolr.gui:main"
+
+[project.urls]
+Homepage = "https://github.com/ajay1rana/GenoLR"
+
+[tool.setuptools]
+packages = ["genolr"]
+
+[tool.setuptools.package-data]
+genolr = ["frequencies/*", "kitdefs/*", "tools/*", "assets/*", "binlib_builtin/*"]

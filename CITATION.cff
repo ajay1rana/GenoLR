@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use GenoLR, please cite the software and the article describing it, together with the papers describing the underlying models."
+title: "GenoLR: open-source probabilistic genotyping validated against LRmix and EuroForMix on casework with direct CE file analysis"
+version: 1.0.0
+date-released: 2026-12-02
+authors:
+  - family-names: Rana
+    given-names: Ajay Kumar
+    affiliation: "Division of Biology and DNA, Central Forensic Science Laboratory, Hyderabad, India"
+    email: ajay1rana@gmail.com
+license: MIT
+repository-code: "https://github.com/ajay1rana/GenoLR"
+abstract: >-
+  GenoLR reads raw capillary-electrophoresis files (.hid, .fsa) directly, sizes them, calls alleles with bins from
+  the run's allelic ladder, lets the analyst edit allele calls, exports profiles as CSV, and evaluates likelihood
+  ratios for single-source and mixed STR profiles with semi-continuous, continuous (gamma) and Bayesian models.
+keywords:
+  - forensic DNA
+  - probabilistic genotyping
+  - likelihood ratio
+  - DNA mixtures
+  - capillary electrophoresis
+  - STR
