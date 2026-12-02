@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STR Profile Converter — FSA / HID to CSV</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mute:#677086;--line:#dfe3ea;--acc:#1f5fbf;--acc2:#e8f0fc;--bad:#b42318;--ok:#18794e;--warn:#9a6700;
+--blue:#2a62d6;--green:#1f9d55;--yellow:#2b2b2b;--red:#d43c3c;--purple:#8a3fc7;--orange:#e07b00}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#14213d;color:#fff;padding:14px 22px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}header span{color:#b9c3d6;font-size:13px}
+main{max-width:1280px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.step{background:var(--acc);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 16px}
+label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
+input[type=number],input[type=text],select,textarea{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+textarea{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink)}
+button{font:inherit;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer}
+button.sec{background:#fff;color:var(--acc)}button.sm{padding:3px 8px;font-size:12px}button.danger{border-color:var(--bad);background:#fff;color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+.drop{border:2px dashed #b8c2d3;border-radius:10px;padding:18px;text-align:center;color:var(--mute);cursor:pointer;background:#fafbfd}
+.drop.over{border-color:var(--acc);background:var(--acc2)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.msg{font-size:12.5px;padding:6px 9px;border-radius:6px;margin-top:6px;background:#f1f3f6}
+.msg.ok{background:#e7f6ee;color:var(--ok)}.msg.bad{background:#fdecea;color:var(--bad)}.msg.warn{background:#fff6e0;color:var(--warn)}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top;font-size:13px}
+th{font-size:12px;color:var(--mute);font-weight:600;background:#fafbfc;position:sticky;top:0}
+.samples td select,.samples td input{min-width:110px}
+tr.sel{background:var(--acc2)}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid #c9d3e3;border-radius:14px;padding:1px 8px;margin:1px 3px 1px 0;font-size:12.5px;cursor:pointer;background:#fff;user-select:none}
+.chip b{font-weight:600}.chip i{font-style:normal;color:var(--mute);font-size:11px}
+.chip.off{opacity:.55;text-decoration:line-through;background:#f4f4f4}.chip.ol{border-color:var(--bad)}
+.chip .fl{color:var(--warn);font-size:10.5px;text-decoration:none}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.scroll{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+canvas{width:100%;display:block;border:1px solid var(--line);border-radius:8px;background:#fff}
+.tabs{display:flex;gap:4px;margin-bottom:6px;flex-wrap:wrap}.tabs button{padding:3px 10px;font-size:12px}
+.note{font-size:12px;color:var(--mute)}
+pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;max-height:260px;overflow:auto;font-size:12px;margin:6px 0 0}
+details summary{cursor:pointer;color:var(--acc);font-size:13px;margin:4px 0}
+.badge{font-size:11px;padding:1px 7px;border-radius:10px;background:#eef1f6;color:var(--mute)}
+.badge.ev{background:#fdeee0;color:#9a4a00}.badge.vi{background:#e6f0ff;color:#1f4fa8}.badge.ac{background:#f2e6fb;color:#6b2fa0}
+</style>
+</head>
+<body>
+<header><h1>STR Profile Converter</h1><span>.fsa / .hid / GeneMapper ID‑X export &rarr; allele CSV &amp; continuous (peak height) CSV · runs entirely in your browser, no data leaves this computer</span></header>
+<main>
+<div class="card" style="background:#eef4ff;border-color:#c9daf8;padding:10px 16px">
+  <b>Quick start:</b> drop <b>all .hid / .fsa files of one run</b> (samples <i>and</i> the allelic ladder) anywhere on this page.
+  The app detects the ladder, the kit and the size standard from the files, builds the allele bins, draws every electropherogram and calls the alleles.
+  Set each sample's role (Evidence / Victim / Accused), review, then <b>Download all files</b>.
+</div>
+<div id="frameWarn" class="msg bad" style="display:none;font-size:14px"><b>Downloads are blocked in this preview window.</b> Save this HTML file to your computer (download button on the file card), then double‑click it to open it in Chrome or Edge. Downloads work there. Until then, use “Copy preview” and paste into Notepad or Excel.</div>
+
+<section class="card" id="kitCard">
+  <h2><span class="step">1</span>Kit definition (panels &amp; bins) — needed to name alleles</h2>
+  <div class="row" style="margin-bottom:10px;background:var(--acc2);padding:8px 10px;border-radius:8px">
+    <b style="font-size:13px">Kit:</b><select id="builtin" style="width:auto"><option value="auto">Auto-detect from dye names</option></select><button class="sm" id="loadBuiltin">Apply</button>
+    <span class="note">Built-in kits create their bins from the <b>allelic ladder of the same run</b> (detected automatically from file names containing “ladder”, or set a file's role to “Allelic ladder”).</span>
+  </div>
+  <div class="grid">
+    <div><label>GeneMapper Panels file (.txt)</label><input type="file" id="fPanels" accept=".txt,.tsv"></div>
+    <div><label>GeneMapper Bins file (.txt)</label><input type="file" id="fBins" accept=".txt,.tsv"></div>
+    <div><label>…or saved kit CSV (Marker,Dye,Allele,Size,Left,Right)</label><input type="file" id="fKitCsv" accept=".csv,.txt"></div>
+    <div><label>Panel</label><select id="panelSel"></select></div>
+  </div>
+  <div class="grid" style="margin-top:8px">
+    <div><label>Allelic ladder (.hid / .fsa) — or just drop it with the samples</label><input type="file" id="fLadder" accept=".fsa,.ab1,.hid"></div>
+    <div><label>Saved kits in this browser</label><div class="row"><select id="savedKits" style="flex:1"></select><button class="sec sm" id="loadSaved">Load</button><button class="danger sm" id="delSaved">Delete</button></div></div>
+    <div><label>&nbsp;</label><div class="row"><button class="sec sm" id="saveKit">Save kit in browser</button><button class="sec sm" id="dlKit">Download kit CSV</button></div></div>
+  </div>
+  <div id="kitMsg" class="msg">No kit loaded. In GeneMapper ID‑X: <i>Panel Manager → select kit → File → Export Panels…</i> and <i>Export Bin Set…</i> Load both here once, then “Save kit in browser”.</div>
+  <details><summary>Show / edit markers (dye, range)</summary><div class="scroll" style="max-height:300px"><table id="kitTable"></table></div></details>
+  <details id="ladDet" style="display:none"><summary>Ladder calibration report</summary><pre id="ladRep"></pre></details>
+</section>
+
+<section class="card">
+  <h2><span class="step">2</span>Analysis settings</h2>
+  <div class="grid">
+    <div><label>Size standard</label><select id="sizeStd"></select></div>
+    <div><label>Custom size standard (bp, comma separated — overrides list)</label><input type="text" id="customStd" placeholder="e.g. 60,80,100,114,120,…"></div>
+    <div><label>Size-standard channel</label><select id="stdChan"><option value="auto">Auto-detect</option><option>1</option><option>2</option><option>3</option><option>4</option><option>105</option><option>106</option></select></div>
+    <div><label>Analytical threshold (RFU)</label><input type="number" id="at" value="50" min="1"></div>
+    <div><label>Size-standard / ladder threshold (RFU)</label><input type="number" id="stdAt" value="30" min="1"></div>
+    <div><label>Back-stutter filter (% of parent)</label><input type="number" id="backSt" value="15" step="0.5"></div>
+    <div><label>Forward-stutter filter (%)</label><input type="number" id="fwdSt" value="5" step="0.5"></div>
+    <div><label>Pull-up filter (% of other-dye peak at same scan)</label><input type="number" id="pullup" value="5" step="0.5"></div>
+    <div><label>Per-marker back-stutter overrides (%)</label><input type="text" id="mkSt" placeholder="D22S1045=20, D2S1338=17"></div>
+  </div>
+  <div class="row" style="margin-top:8px;gap:18px">
+    <label class="chk"><input type="checkbox" id="minusA"> Filter −A (n−1 bp, &lt;15%)</label>
+    <label class="chk"><input type="checkbox" id="useAna"> Use instrument-analysed traces (DATA 9–12/205/206) when present</label>
+    <label class="chk"><input type="checkbox" id="dropOL" checked> Exclude off-ladder (OL) peaks by default</label>
+    <label class="chk"><input type="checkbox" id="autoOnly" checked> Autosomal markers only (drop AMEL, Yindel, DYS…)</label>
+    <label class="chk"><input type="checkbox" id="th01" checked> Write TH01 as “THO1”</label>
+    <label class="chk"><input type="checkbox" id="useOrig"> SampleName column = original sample name (instead of role label)</label>
+  </div>
+  <details><summary>Output marker order &amp; column counts</summary>
+    <div class="grid">
+      <div style="grid-column:1/-1"><label>Marker order (others appended in kit order)</label><textarea id="mOrder" rows="2">D3S1358,vWA,D16S539,CSF1PO,D6S1043,D8S1179,D21S11,D18S51,D5S818,D2S441,D19S433,FGA,D10S1248,D22S1045,D1S1656,D13S317,D7S820,PentaE,PentaD,THO1,D12S391,D2S1338,TPOX</textarea></div>
+      <div><label>Minimum allele columns — evidence (allele CSV)</label><input type="number" id="colEv" value="4" min="1"></div>
+      <div><label>Allele columns — references</label><input type="number" id="colRef" value="2" min="1" disabled></div>
+      <div><label>Minimum allele/height pairs — continuous CSV</label><input type="number" id="colCont" value="6" min="1"></div>
+    </div>
+  </details>
+  <div class="row" style="margin-top:8px"><button id="reanalyse">Re-analyse all samples</button><span class="note">Analysis settings are applied automatically when changed. Manual edits to genotypes are lost on re-analysis.</span></div>
+</section>
+
+<section class="card">
+  <h2><span class="step">3</span>Load samples &amp; assign roles</h2>
+  <div class="drop" id="drop">Drop <b>.fsa</b>, <b>.hid</b> or GeneMapper ID‑X exported genotype tables (<b>.txt</b>) here — or click to choose<input type="file" id="fSamples" multiple accept=".fsa,.hid,.ab1,.txt,.tsv,.csv" style="display:none"></div>
+  <p class="note" style="margin:6px 0 0">.hid files from the 3500 / 3500xL are read directly: their dye channels and the instrument's size map are recovered from the plain copies of the ABIF directory inside the file. A GeneMapper ID‑X exported table (<i>File → Export Table</i>, with Allele, Size and Height columns) can also be loaded.</p>
+  <div class="scroll" style="margin-top:10px"><table class="samples" id="sampTable"><thead><tr><th>File</th><th>Sample name</th><th>Role</th><th>Label (SampleName in CSV)</th><th>Status</th><th>Loci</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="card" id="reviewCard" style="display:none">
+  <h2><span class="step">4</span>Review &amp; edit: <span id="revTitle"></span></h2>
+  <div class="row" style="justify-content:space-between"><div class="tabs" id="dyeTabs"></div><div class="row"><button class="sec sm" id="prevS">◀ Prev</button><button class="sec sm" id="nextS">Next ▶</button><button class="sec sm" id="pngEpg">Save EPG as PNG</button><button class="sec sm" id="pngAll">Save all EPGs (PNG)</button></div></div>
+  <canvas id="epg" height="300"></canvas>
+  <p class="note">Click an allele chip to include/exclude it. Grey, struck-through chips were removed by a filter (reason shown). Add a missing allele with the box at the end of the row, as <i>allele</i> or <i>allele:height</i>.</p>
+  <div class="scroll"><table id="genoTable"></table></div>
+</section>
+
+<section class="card">
+  <h2><span class="step">5</span>Export</h2>
+  <div class="row">
+    <button id="expAll">Download all files</button>
+    <button class="sec" id="expAllele">Allele CSV (selected sample)</button>
+    <button class="sec" id="expCont">Continuous CSV (selected sample)</button>
+    <button class="sec" id="expPeaks">Peak table CSV (all samples)</button>
+    <button class="sec" id="copyPrev">Copy preview</button>
+    <label class="chk"><input type="checkbox" id="contRefs"> Also write continuous files for victim / accused</label>
+  </div>
+  <p class="note">Files: <code>&lt;Label&gt;_Autosomal.csv</code> (alleles only, references as 2 columns, homozygotes repeated) and <code>Continuous_&lt;Label&gt;_Evidence.csv</code> (allele + peak height). Several samples with the same label are numbered (Accused1, Accused2…).</p>
+  <div id="expMsg" class="msg" style="display:none"></div>
+  <pre id="preview">Select a sample to preview its CSV.</pre>
+</section>
+</main>
+
+<script>
+/* ===================== STR-CSV core (no DOM) ===================== */
+var Core = (function () {
+'use strict';
+
+/* ---------- ABIF reader (.fsa / .hid / .ab1) ---------- */
+function readABIF(buf) {
+  var dv = new DataView(buf), u8 = new Uint8Array(buf);
+  var sig = String.fromCharCode(u8[0], u8[1], u8[2], u8[3]);
+  if (sig !== 'ABIF') throw new Error('Not an ABIF file (signature "' + sig + '")');
+  var nel = dv.getInt32(18), doff = dv.getInt32(26);
+  var tags = {};
+  for (var i = 0; i < nel; i++) {
+    var o = doff + i * 28;
+    var name = String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+    var num = dv.getInt32(o + 4), et = dv.getInt16(o + 8), es = dv.getInt16(o + 10);
+    var ne = dv.getInt32(o + 12), ds = dv.getInt32(o + 16), dof = dv.getInt32(o + 20);
+    var start = ds <= 4 ? o + 20 : dof;
+    tags[name + num] = { name: name, num: num, type: et, esize: es, n: ne, size: ds, off: start };
+  }
+  // HID files (3500 / RapidHIT): main-directory entries may carry an unreadable type (>19);
+  // plain copies of the directory exist elsewhere in the file (same approach as NFI DNANet).
+  var validT = function (t) { return (t >= 1 && t <= 19) || t === 1024; };
+  var badNames = {};
+  Object.keys(tags).forEach(function (k) { if (!validT(tags[k].type)) badNames[tags[k].name] = 1; });
+  var nBad = Object.keys(badNames).length;
+  if (nBad) {
+    var L = u8.length;
+    Object.keys(badNames).forEach(function (nm) {
+      var c0 = nm.charCodeAt(0), c1 = nm.charCodeAt(1), c2 = nm.charCodeAt(2), c3 = nm.charCodeAt(3);
+      for (var p = 1; p + 28 <= L; p++) {
+        if (u8[p] !== c0 || u8[p + 1] !== c1 || u8[p + 2] !== c2 || u8[p + 3] !== c3) continue;
+        var num = dv.getInt32(p + 4), et = dv.getUint16(p + 8), ne = dv.getInt32(p + 12), ds = dv.getInt32(p + 16), dof = dv.getInt32(p + 20);
+        if (!validT(et) || ds < 0 || ne < 0 || num < 0 || num > 10000) continue;
+        var start = ds <= 4 ? p + 20 : dof;
+        if (start < 0 || start + ds > L) continue;
+        var key = nm + num;
+        if (tags[key] && validT(tags[key].type) && tags[key].recovered) continue; // keep first valid copy
+        if (tags[key] && validT(tags[key].type) && !tags[key].recovered) continue;
+        tags[key] = { name: nm, num: num, type: et, esize: dv.getInt16(p + 10), n: ne, size: ds, off: start, recovered: true };
+      }
+    });
+  }
+  function get(key) {
+    var t = tags[key]; if (!t) return undefined;
+    var p = t.off, k, out;
+    switch (t.type) {
+      case 1: case 2: case 13: return u8.slice(p, p + t.n);
+      case 4: out = new Array(t.n); for (k = 0; k < t.n; k++) out[k] = dv.getInt16(p + 2 * k); return out;
+      case 3: out = new Array(t.n); for (k = 0; k < t.n; k++) out[k] = dv.getUint16(p + 2 * k); return out;
+      case 5: out = new Array(t.n); for (k = 0; k < t.n; k++) out[k] = dv.getInt32(p + 4 * k); return out;
+      case 7: out = new Array(t.n); for (k = 0; k < t.n; k++) out[k] = dv.getFloat32(p + 4 * k); return out;
+      case 8: out = new Array(t.n); for (k = 0; k < t.n; k++) out[k] = dv.getFloat64(p + 8 * k); return out;
+      case 18: { var L = u8[p], s = ''; for (k = 1; k <= L; k++) s += String.fromCharCode(u8[p + k]); return s; }
+      case 19: { var s2 = ''; for (k = 0; k < t.size && u8[p + k]; k++) s2 += String.fromCharCode(u8[p + k]); return s2; }
+      default: return null; // unknown / encrypted (HID uses types >= 28)
+    }
+  }
+  return { tags: tags, get: get };
+}
+
+var DYE_COLOR = { FAM: 'blue', '6-FAM': 'blue', VIC: 'green', JOE: 'green', HEX: 'green', NED: 'yellow', TMR: 'yellow',
+  TAMRA: 'yellow', PET: 'red', ROX: 'red', TAZ: 'red', CXR: 'red', SID: 'purple', LIZ: 'orange', WEN: 'orange', CC5: 'orange',
+  'FL-6C': 'blue', FL: 'blue', 'JOE-6C': 'green', 'TMR-6C': 'yellow', 'CXR-6C': 'red', 'TOM-6C': 'purple', TOM: 'purple', 'WEN-6C': 'orange',
+  'TMR-ET': 'yellow', 'CXR-ET': 'red', 'TOM-ET': 'purple', BTG: 'green', BTY: 'yellow', BTR: 'red', BTR2: 'red', BTP: 'purple', BTO: 'orange', 'BT-O': 'orange' };
+var COLORS = ['blue', 'green', 'yellow', 'red', 'purple', 'orange'];
+
+function loadABIF(buf, fileName) {
+  var A = readABIF(buf);
+  var info = {
+    fileName: fileName,
+    sampleName: A.get('SpNm1') || A.get('SMPL1') || fileName.replace(/\.[^.]+$/, ''),
+    well: A.get('TUBE1') || '', run: A.get('RunN1') || '', instrument: A.get('MCHN1') || '',
+    sizeStdName: A.get('StdF1') || '', dyeSet: A.get('DySN1') || '', channels: [], encrypted: false
+  };
+  var ids = [1, 2, 3, 4, 105, 106, 107, 108], anaIds = { 1: 9, 2: 10, 3: 11, 4: 12, 105: 205, 106: 206, 107: 207, 108: 208 };
+  var sm = A.tags.SMap2 && A.tags.SMap2.type === 8 ? A.get('SMap2') : null;
+  info.sizeMap = sm && sm.length > 100 ? sm : null;
+  info.recovered = Object.keys(A.tags).some(function (k) { return A.tags[k].recovered; });
+  var dyeNames = [];
+  for (var d = 1; d <= 8; d++) { var dn = A.get('DyeN' + d); dyeNames.push(typeof dn === 'string' ? dn.trim() : ''); }
+  var ci = 0;
+  ids.forEach(function (id) {
+    var t = A.tags['DATA' + id];
+    if (!t) return;
+    if (t.type !== 4 && t.type !== 3) { info.encrypted = true; ci++; return; }
+    var at = A.tags['DATA' + anaIds[id]];
+    info.channels.push({ id: id, index: ci, dyeName: dyeNames[ci] || '', data: A.get('DATA' + id),
+      analyzed: at && (at.type === 4 || at.type === 3) && at.n === t.n ? A.get('DATA' + anaIds[id]) : null });
+    ci++;
+  });
+  if (info.encrypted && info.channels.length === 0) info.channels = [];
+  return info;
+}
+
+/* ---------- signal processing ---------- */
+function movingMin(a, w) { return movingExt(a, w, function (x, y) { return x <= y; }); }
+function movingMax(a, w) { return movingExt(a, w, function (x, y) { return x >= y; }); }
+function movingExt(a, w, better) {
+  var n = a.length, out = new Float64Array(n), dq = [], h = Math.floor(w / 2), head = 0;
+  // window [i-h, i+h]
+  var j = 0;
+  for (var i = 0; i < n; i++) {
+    var hi = Math.min(n - 1, i + h);
+    while (j <= hi) { while (dq.length > head && better(a[j], a[dq[dq.length - 1]])) dq.pop(); dq.push(j); j++; }
+    while (dq[head] < i - h) head++;
+    out[i] = a[dq[head]];
+  }
+  return out;
+}
+function baselineCorrect(raw) {
+  var n = raw.length, a = new Float64Array(n);
+  for (var i = 0; i < n; i++) a[i] = raw[i];
+  var w = 201;
+  var bl = movingMax(movingMin(a, w), w);        // morphological opening
+  // smooth baseline
+  var sm = new Float64Array(n), acc = 0, h = 50, cnt = 0;
+  for (i = 0; i < Math.min(n, h); i++) { acc += bl[i]; cnt++; }
+  for (i = 0; i < n; i++) {
+    if (i + h < n) { acc += bl[i + h]; cnt++; }
+    if (i - h - 1 >= 0) { acc -= bl[i - h - 1]; cnt--; }
+    sm[i] = Math.min(acc / cnt, bl[i]);
+  }
+  var out = new Float64Array(n);
+  for (i = 0; i < n; i++) out[i] = a[i] - sm[i];
+  return out;
+}
+function smooth3(a) { var n = a.length, o = new Float64Array(n); for (var i = 0; i < n; i++) o[i] = ((a[i - 1] !== undefined ? a[i - 1] : a[i]) + 2 * a[i] + (a[i + 1] !== undefined ? a[i + 1] : a[i])) / 4; return o; }
+
+function findPeaks(y, opt) {
+  var at = opt.threshold, minProm = opt.minProm != null ? opt.minProm : Math.max(at * 0.5, 10);
+  var start = opt.start || 0, end = opt.end != null ? opt.end : y.length - 1;
+  var s = smooth3(y), peaks = [];
+  for (var i = Math.max(1, start); i < Math.min(end, y.length - 1); i++) {
+    if (s[i] >= s[i - 1] && s[i] > s[i + 1]) {
+      var h = Math.max(y[i - 1], y[i], y[i + 1]);
+      if (h < at) continue;
+      // prominence within +-40 scans
+      var lm = s[i], rm = s[i];
+      for (var k = i - 1; k >= Math.max(0, i - 40); k--) { if (s[k] > s[i]) break; if (s[k] < lm) lm = s[k]; }
+      for (k = i + 1; k <= Math.min(y.length - 1, i + 40); k++) { if (s[k] > s[i]) break; if (s[k] < rm) rm = s[k]; }
+      var prom = s[i] - Math.max(lm, rm);
+      if (prom < minProm) continue;
+      var den = s[i - 1] - 2 * s[i] + s[i + 1], dx = den !== 0 ? 0.5 * (s[i - 1] - s[i + 1]) / den : 0;
+      if (Math.abs(dx) > 1) dx = 0;
+      var last = peaks[peaks.length - 1];
+      if (last && i - last.scanI <= 3) { if (h > last.height) peaks.pop(); else continue; }
+      peaks.push({ scanI: i, scan: i + dx, height: Math.round(h) });
+    }
+  }
+  return peaks;
+}
+
+/* ---------- size standards ---------- */
+var SIZE_STANDARDS = {
+  'GS600 LIZ v2 (20-600)': [20, 40, 60, 80, 100, 114, 120, 140, 160, 180, 200, 214, 220, 240, 250, 260, 280, 300, 314, 320, 340, 360, 380, 400, 414, 420, 440, 460, 480, 500, 514, 520, 540, 560, 580, 600],
+  'GS600 LIZ v2 (60-460)': [60, 80, 100, 114, 120, 140, 160, 180, 200, 214, 220, 240, 250, 260, 280, 300, 314, 320, 340, 360, 380, 400, 414, 420, 440, 460],
+  'GS500 LIZ (-250)': [35, 50, 75, 100, 139, 150, 160, 200, 300, 340, 350, 400, 450, 490, 500],
+  'GS500 LIZ': [35, 50, 75, 100, 139, 150, 160, 200, 250, 300, 340, 350, 400, 450, 490, 500],
+  'GS500 ROX': [35, 50, 75, 100, 139, 150, 160, 200, 250, 300, 340, 350, 400, 450, 490, 500],
+  'Promega ILS 500': [60, 65, 80, 100, 120, 140, 160, 180, 200, 225, 250, 275, 300, 325, 350, 375, 400, 425, 450, 475, 500],
+  'Promega ILS 600': [60, 80, 100, 120, 140, 160, 180, 200, 225, 250, 275, 300, 325, 350, 375, 400, 425, 450, 475, 500, 550, 600],
+  'QIAGEN BTO 550 (24plex)': [60, 80, 90, 100, 120, 140, 160, 180, 200, 220, 240, 250, 260, 280, 300, 320, 340, 360, 380, 400, 425, 450, 475, 500, 525, 550],
+  'Promega WEN ILS 500': [60, 65, 80, 100, 120, 140, 160, 180, 200, 225, 250, 275, 300, 325, 350, 375, 400, 425, 450, 475, 500]
+};
+
+/* DP alignment of a size standard to detected peaks (contiguous run of std fragments). */
+function matchStandard(peaks, std) {
+  var P = peaks.map(function (p) { return p.scan; }), m = P.length, n = std.length;
+  if (m < 4) return null;
+  var SKIP = 3.0, MAXR = 0.4;
+  var layers = []; for (var i = 0; i < n; i++) layers.push(new Map());
+  for (i = 0; i < n - 1; i++) for (var j = 0; j < m; j++) for (var k = j + 1; k < m; k++) {
+    var key = k * 4096 + j, L = layers[i + 1], c = i * SKIP;
+    if (!L.has(key) || L.get(key).c > c) L.set(key, { c: c, back: -1 });
+  }
+  for (i = 1; i < n - 1; i++) {
+    var Li = layers[i], Ln = layers[i + 1];
+    Li.forEach(function (v, key) {
+      var jj = Math.floor(key / 4096), kk = key % 4096;
+      var s1 = (P[jj] - P[kk]) / (std[i] - std[i - 1]);
+      for (var q = jj + 1; q < m; q++) {
+        var s2 = (P[q] - P[jj]) / (std[i + 1] - std[i]);
+        var r = Math.log(s2 / s1);
+        if (r > MAXR) break;
+        if (r < -MAXR) continue;
+        var nc = v.c + r * r * 100, nk = q * 4096 + jj;
+        var cur = Ln.get(nk);
+        if (!cur || cur.c > nc) Ln.set(nk, { c: nc, back: kk });
+      }
+    });
+  }
+  var best = null;
+  for (i = 1; i < n; i++) layers[i].forEach(function (v, key) {
+    var tot = v.c + (n - 1 - i) * SKIP;
+    if (!best || tot < best.tot) best = { tot: tot, i: i, key: key };
+  });
+  if (!best) return null;
+  var pairs = [], ii = best.i, key2 = best.key;
+  while (true) {
+    var jj = Math.floor(key2 / 4096), kk = key2 % 4096, v = layers[ii].get(key2);
+    pairs.push([std[ii], peaks[jj]]);
+    if (v.back < 0) { pairs.push([std[ii - 1], peaks[kk]]); break; }
+    key2 = kk * 4096 + v.back; ii--;
+  }
+  pairs.reverse();
+  var matched = pairs.length;
+  return { pairs: pairs, cost: best.tot, matched: matched, total: n, quality: matched / n };
+}
+
+/* Local Southern sizing */
+function southern3(x1, s1, x2, s2, x3, s3) {
+  var R = ((s1 - s2) / (s2 - s3)) * ((x3 - x2) / (x2 - x1));
+  if (Math.abs(1 - R) < 1e-6) return null;
+  var c = (x3 - R * x1) / (1 - R);
+  var b = (s1 - s2) / (1 / (x1 - c) - 1 / (x2 - c)), a = s1 - b / (x1 - c);
+  if (c > x1 - 1e-6 && c < x3 + 1e-6) return null;
+  return function (x) { return a + b / (x - c); };
+}
+function makeSizer(pairs) {
+  var X = pairs.map(function (p) { return p[1].scan; }), S = pairs.map(function (p) { return p[0]; }), n = X.length;
+  var fits = [];
+  for (var i = 0; i + 2 < n; i++) fits.push(southern3(X[i], S[i], X[i + 1], S[i + 1], X[i + 2], S[i + 2]));
+  function lin(i, x) { return S[i] + (S[i + 1] - S[i]) * (x - X[i]) / (X[i + 1] - X[i]); }
+  return function (x) {
+    if (n < 2) return NaN;
+    if (x <= X[0]) return lin(0, x);
+    if (x >= X[n - 1]) return lin(n - 2, x);
+    var lo = 0, hi = n - 1;
+    while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (X[mid] <= x) lo = mid; else hi = mid; }
+    var vals = [];
+    if (lo - 1 >= 0 && fits[lo - 1]) vals.push(fits[lo - 1](x));
+    if (lo < fits.length && fits[lo]) vals.push(fits[lo](x));
+    if (!vals.length) return lin(lo, x);
+    return vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
+  };
+}
+
+/* ---------- analyse one ABIF sample ---------- */
+function analyseTrace(info, opt) {
+  var res = { info: info, ok: false, msg: '', channels: [], sizing: null };
+  if (info.encrypted && !info.channels.length) { res.msg = 'No readable dye channels in this file. Open it in GeneMapper ID-X and load the exported genotype table instead.'; return res; }
+  if (!info.channels.length) { res.msg = 'No dye channels found.'; return res; }
+  var std = opt.customStd && opt.customStd.length ? opt.customStd : SIZE_STANDARDS[opt.sizeStd];
+  var chans = info.channels.map(function (c) {
+    var y = (opt.useAnalyzed && c.analyzed) ? Float64Array.from(c.analyzed) : baselineCorrect(c.data);
+    var maxRaw = 0; for (var i = 0; i < c.data.length; i++) if (c.data[i] > maxRaw) maxRaw = c.data[i];
+    return { id: c.id, index: c.index, dyeName: c.dyeName, y: y, maxRaw: maxRaw };
+  });
+  // choose size standard channel
+  var cand = [];
+  chans.forEach(function (c, idx) {
+    var named = /LIZ|WEN|CC5|ILS|BTO/i.test(c.dyeName) && (opt.sizeStdChannel == null || opt.sizeStdChannel === 'auto');
+    if (opt.sizeStdChannel != null && opt.sizeStdChannel !== 'auto' && +opt.sizeStdChannel !== c.id) return;
+    var pk = findPeaks(c.y, { threshold: opt.stdThreshold });
+    // keep at most 3x std count tallest peaks, after leaving out the primer front
+    if (pk.length > std.length * 3) {
+      var sorted = pk.slice().sort(function (a, b) { return b.height - a.height; }).slice(0, std.length * 3);
+      var keep = new Set(sorted); pk = pk.filter(function (p) { return keep.has(p); });
+    }
+    var m = matchStandard(pk, std);
+    if (m) cand.push({ idx: idx, m: m, named: named, pk: pk });
+  });
+  cand.sort(function (a, b) { return (b.m.matched - a.m.matched) || (a.m.cost - b.m.cost); });
+  var minFrac = opt.minStdFraction != null ? opt.minStdFraction : 0.75;
+  // leave-one-out residual for each candidate
+  cand.forEach(function (cd) {
+    var pr = cd.m.pairs, worst = 0;
+    for (var q = 1; q < pr.length - 1; q++) {
+      var sub = pr.slice(0, q).concat(pr.slice(q + 1)), f = makeSizer(sub);
+      worst = Math.max(worst, Math.abs(f(pr[q][1].scan) - pr[q][0]));
+    }
+    cd.loo = worst;
+    // unexplained strong peaks inside the matched region suggest a wrong assignment
+    var hs = pr.map(function (p) { return p[1].height; }).sort(function (a, b) { return a - b; }), med = hs[hs.length >> 1];
+    var used = new Set(pr.map(function (p) { return p[1]; })), lo = pr[0][1].scan, hi = pr[pr.length - 1][1].scan;
+    cd.extra = cd.pk.filter(function (p) { return !used.has(p) && p.scan > lo && p.scan < hi && p.height > 0.5 * med; }).length;
+  });
+  cand.forEach(function (cd) { cd.bad = cd.m.quality < minFrac || cd.loo > 0.8 || cd.extra > Math.max(2, 0.1 * cd.m.matched); });
+  cand.sort(function (a, b) { return (a.bad - b.bad) || (b.m.matched - a.m.matched) || (a.m.cost - b.m.cost); });
+  var stdLabel = opt.customStd && opt.customStd.length ? 'custom' : opt.sizeStd;
+  res.channels = chans;
+  if ((!cand.length || cand[0].bad) && info.sizeMap && opt.allowSizeMap !== false) {
+    return finishWithSizeMap(res, chans, info, opt, cand[0]);
+  }
+  if (!cand.length || cand[0].bad) {
+    var b = cand[0];
+    res.msg = 'Sizing failed: the "' + stdLabel + '" size standard could not be matched' +
+      (b ? ' (best: ' + b.m.matched + '/' + b.m.total + ' peaks in ' + (chans[b.idx].dyeName || 'channel ' + chans[b.idx].id) + ', LOO error ' + b.loo.toFixed(2) + ' bp, ' + b.extra + ' unexplained peaks)' : '') +
+      '. Choose the correct size standard or enter a custom one.';
+    res.stdPeaks = chans.map(function (c) { return { id: c.id, dyeName: c.dyeName, peaks: findPeaks(c.y, { threshold: opt.stdThreshold }) }; });
+    return res;
+  }
+  var sc = cand[0], sizer = makeSizer(sc.m.pairs);
+  var resid = sc.loo;
+  res.sizing = { channelId: chans[sc.idx].id, dyeName: chans[sc.idx].dyeName, matched: sc.m.matched, total: sc.m.total,
+    pairs: sc.m.pairs.map(function (p) { return { size: p[0], scan: p[1].scan, height: p[1].height }; }), quality: sc.m.quality,
+    firstScan: sc.m.pairs[0][1].scan, lastScan: sc.m.pairs[sc.m.pairs.length - 1][1].scan };
+  res.sizer = sizer;
+  // assign dye colours to remaining channels (in file order)
+  var others = chans.filter(function (c, i) { return i !== sc.idx; });
+  others.forEach(function (c, i) { c.color = DYE_COLOR[(c.dyeName || '').toUpperCase()] && DYE_COLOR[(c.dyeName || '').toUpperCase()] !== 'orange' ? DYE_COLOR[c.dyeName.toUpperCase()] : COLORS[i]; });
+  // if names conflict, fall back to positional order
+  var seen = {}; var conflict = others.some(function (c) { if (seen[c.color]) return true; seen[c.color] = 1; return false; });
+  if (conflict) others.forEach(function (c, i) { c.color = COLORS[i]; });
+  chans[sc.idx].color = 'orange'; chans[sc.idx].isStd = true;
+  var startScan = Math.max(0, Math.floor(res.sizing.firstScan) - 20);
+  chans.forEach(function (c) {
+    c.size = new Float32Array(c.y.length); for (var i = 0; i < c.y.length; i++) c.size[i] = sizer(i);
+    if (c.isStd) { c.peaks = []; return; }
+    c.peaks = findPeaks(c.y, { threshold: opt.threshold, start: startScan }).map(function (p) {
+      return { scan: p.scan, height: p.height, size: sizer(p.scan), color: c.color, saturated: c.maxRaw >= 32000 && p.height > 25000 };
+    });
+  });
+  res.channels = chans; res.ok = true;
+  res.msg = 'Sized with ' + res.sizing.matched + '/' + res.sizing.total + ' standard peaks (' + (chans[sc.idx].dyeName || 'channel ' + chans[sc.idx].id) + ' channel ' + chans[sc.idx].id + '), max leave-one-out error ' + resid.toFixed(2) + ' bp';
+  res.sizing.loo = resid;
+  return res;
+}
+
+function finishWithSizeMap(res, chans, info, opt, best) {
+  var sm = info.sizeMap, n = sm.length;
+  var sizer = function (x) { var i = Math.floor(x), f = x - i; if (i < 0) return -1; if (i >= n - 1) return sm[n - 1]; var a = sm[i], b = sm[i + 1]; return (a < 0 || b < 0) ? -1 : a + f * (b - a); };
+  var first = 0; while (first < n && sm[first] < 0) first++;
+  var stdIdx = best ? best.idx : chans.findIndex(function (c) { return /LIZ|WEN|CC5|BTO/i.test(c.dyeName); });
+  if (stdIdx < 0) stdIdx = chans.length - 1;
+  var others = chans.filter(function (c, i) { return i !== stdIdx; });
+  others.forEach(function (c, i) { var d = DYE_COLOR[(c.dyeName || '').toUpperCase()]; c.color = d && d !== 'orange' ? d : COLORS[i]; });
+  var seen = {}; if (others.some(function (c) { if (seen[c.color]) return true; seen[c.color] = 1; return false; })) others.forEach(function (c, i) { c.color = COLORS[i]; });
+  chans[stdIdx].color = 'orange'; chans[stdIdx].isStd = true;
+  chans.forEach(function (c) {
+    c.size = new Float32Array(c.y.length); for (var i = 0; i < c.y.length; i++) c.size[i] = sizer(i);
+    if (c.isStd) { c.peaks = []; return; }
+    c.peaks = findPeaks(c.y, { threshold: opt.threshold, start: first + 10 }).map(function (p) {
+      return { scan: p.scan, height: p.height, size: sizer(p.scan), color: c.color, saturated: c.maxRaw >= 32000 && p.height > 25000 };
+    });
+  });
+  res.sizer = sizer; res.channels = chans; res.ok = true;
+  res.sizing = { channelId: chans[stdIdx].id, dyeName: chans[stdIdx].dyeName, matched: 0, total: 0, pairs: [], quality: 1, fromInstrument: true, firstScan: first, lastScan: n - 1 };
+  res.msg = 'Sized with the instrument\'s stored size map (' + (info.sizeStdName || 'size standard') + ')';
+  return res;
+}
+
+/* ---------- kit / panel / bins ---------- */
+function newKit() { return { name: '', markers: [] }; } // marker: {name,color,min,max,repeat,bins:[{allele,size,left,right,virtual}],ladder:[alleles]}
+function colorWord(s) {
+  s = (s || '').toLowerCase().trim();
+  var map = { b: 'blue', blue: 'blue', g: 'green', green: 'green', y: 'yellow', yellow: 'yellow', black: 'yellow', r: 'red', red: 'red',
+    p: 'purple', purple: 'purple', o: 'orange', orange: 'orange', fam: 'blue', '6-fam': 'blue', vic: 'green', ned: 'yellow', pet: 'red', taz: 'red', sid: 'purple', liz: 'orange' };
+  return map[s] || null;
+}
+function isNum(s) { return s !== '' && s != null && !isNaN(+s); }
+
+/* GeneMapper (ID / ID-X) Panels export */
+function parsePanels(text) {
+  var panels = {}, cur = null;
+  text.split(/\r?\n/).forEach(function (line) {
+    var c = line.split('\t').map(function (x) { return x.trim(); });
+    if (!c[0]) return;
+    if (/^panel$/i.test(c[0]) || /^panel name$/i.test(c[0])) { cur = c[1] || ('Panel' + Object.keys(panels).length); panels[cur] = []; return; }
+    if (c.length >= 4 && colorWord(c[1]) && isNum(c[2]) && isNum(c[3])) {
+      if (!cur) { cur = 'Panel'; panels[cur] = []; }
+      var mk = { name: c[0], color: colorWord(c[1]), min: +c[2], max: +c[3], repeat: null, ladder: [] };
+      for (var i = 4; i < c.length; i++) {
+        var f = c[i].replace(/"/g, '');
+        if (/,/.test(f)) { var toks = f.split(',').map(function (t) { return t.trim(); }).filter(Boolean); if (toks.length >= 2 && toks.length > mk.ladder.length && toks.every(function (t) { return /^(\d+(\.\d+)?|X|Y)$/.test(t); })) mk.ladder = toks; }
+      }
+      if (isNum(c[5]) && +c[5] >= 1 && +c[5] <= 7 && Number.isInteger(+c[5])) mk.repeat = +c[5];
+      panels[cur].push(mk);
+    }
+  });
+  return panels;
+}
+/* GeneMapper (ID / ID-X) Bins export */
+function parseBins(text) {
+  var panels = {}, cur = null, mk = null;
+  text.split(/\r?\n/).forEach(function (line) {
+    var c = line.split('\t').map(function (x) { return x.trim(); });
+    if (!c[0]) return;
+    if (/^panel name$/i.test(c[0]) || /^panel$/i.test(c[0])) { cur = c[1]; panels[cur] = panels[cur] || {}; mk = null; return; }
+    if (/^marker name$/i.test(c[0]) || /^marker$/i.test(c[0])) { if (!cur) { cur = 'Panel'; panels[cur] = {}; } mk = c[1]; panels[cur][mk] = []; return; }
+    if (mk && c.length >= 2 && isNum(c[1]) && /^[0-9XYxy.<>]+$/.test(c[0])) {
+      panels[cur][mk].push({ allele: c[0], size: +c[1], left: isNum(c[2]) ? +c[2] : 0.5, right: isNum(c[3]) ? +c[3] : 0.5, virtual: /virtual/i.test(c.slice(4).join(' ')) });
+    }
+  });
+  return panels;
+}
+/* Simple kit CSV: Marker,Dye,Allele,Size[,Left,Right] */
+function parseKitCSV(text) {
+  var lines = text.split(/\r?\n/).filter(function (l) { return l.trim(); });
+  var hdr = lines[0].split(/[,\t]/).map(function (h) { return h.trim().toLowerCase(); });
+  var iM = hdr.indexOf('marker'), iD = hdr.indexOf('dye'), iA = hdr.indexOf('allele'), iS = hdr.indexOf('size'), iL = hdr.indexOf('left'), iR = hdr.indexOf('right'), iV = hdr.indexOf('virtual');
+  if (iM < 0 || iA < 0 || iS < 0) throw new Error('Kit CSV needs Marker, Dye, Allele, Size columns');
+  var kit = newKit(), byName = {};
+  lines.slice(1).forEach(function (l) {
+    var c = l.split(/[,\t]/).map(function (x) { return x.trim(); });
+    if (!c[iM]) return;
+    var m = byName[c[iM]];
+    if (!m) { m = byName[c[iM]] = { name: c[iM], color: colorWord(c[iD]) || 'blue', bins: [], ladder: [] }; kit.markers.push(m); }
+    if (isNum(c[iS])) m.bins.push({ allele: c[iA], size: +c[iS], left: iL >= 0 && isNum(c[iL]) ? +c[iL] : 0.5, right: iR >= 0 && isNum(c[iR]) ? +c[iR] : 0.5, virtual: iV >= 0 && c[iV] === '1' });
+  });
+  finishKit(kit); return kit;
+}
+function finishKit(kit) {
+  kit.markers.forEach(function (m) {
+    m.bins.sort(function (a, b) { return a.size - b.size; });
+    if (m.bins.length) {
+      if (m.min == null) m.min = m.bins[0].size - 3;
+      if (m.max == null) m.max = m.bins[m.bins.length - 1].size + 3;
+    }
+    if (!m.repeat) {
+      var diffs = [], idx = {};
+      m.bins.forEach(function (b) { idx[b.allele] = b.size; });
+      m.bins.forEach(function (b) { if (/^\d+$/.test(b.allele) && idx[String(+b.allele + 1)] != null) diffs.push(idx[String(+b.allele + 1)] - b.size); });
+      diffs.sort(function (a, b) { return a - b; });
+      m.repeat = diffs.length ? Math.round(diffs[diffs.length >> 1]) : 4;
+    }
+  });
+  return kit;
+}
+function buildKit(panelsText, binsText, panelName) {
+  var kit = newKit();
+  var P = panelsText ? parsePanels(panelsText) : {}, B = binsText ? parseBins(binsText) : {};
+  var pn = panelName || Object.keys(P)[0] || Object.keys(B)[0];
+  kit.name = pn || 'Kit';
+  var pm = P[pn] || (Object.keys(P).length ? P[Object.keys(P)[0]] : null);
+  var bm = B[pn] || (Object.keys(B).length ? B[Object.keys(B)[0]] : null);
+  if (pm) pm.forEach(function (m) { kit.markers.push({ name: m.name, color: m.color, min: m.min, max: m.max, repeat: m.repeat, ladder: m.ladder, bins: (bm && bm[m.name]) ? bm[m.name].slice() : [] }); });
+  else if (bm) Object.keys(bm).forEach(function (k) { kit.markers.push({ name: k, color: null, bins: bm[k].slice(), ladder: [] }); });
+  finishKit(kit);
+  return { kit: kit, panelNames: Object.keys(P).length ? Object.keys(P) : Object.keys(B) };
+}
+function kitToCSV(kit) {
+  var out = ['Marker,Dye,Allele,Size,Left,Right,Virtual'];
+  kit.markers.forEach(function (m) { if (m.qc) return; m.bins.forEach(function (b) { out.push([m.name, m.color || '', b.allele, b.size.toFixed(2), b.left, b.right, b.virtual ? 1 : 0].join(',')); }); });
+  return out.join('\n');
+}
+
+
+/* ---------- built-in kits (ladder alleles from manufacturer user guides; bins are built from an allelic-ladder run) ---------- */
+function expandAlleles(spec) {
+  var out = [];
+  spec.split(/[,\s]+/).filter(Boolean).forEach(function (t) {
+    var m = t.match(/^(\d+)-(\d+)$/);
+    if (m) { for (var a = +m[1]; a <= +m[2]; a++) out.push(String(a)); } else out.push(t);
+  });
+  return out;
+}
+var BUILTIN_KITS = {
+  'VeriFiler Plus (ladder-calibrated)': {
+    source: 'Thermo Fisher VeriFiler Plus PCR Amplification Kit User Guide, MAN0017493 (ladder alleles); dye groups per kit layout',
+    exclude: { blue: [[65, 75], [446, 456]] },  // IQCS (~70 bp) and IQCL (~451 bp) quality sensors
+    detect: /PET/i, sizeStd: 'GS600 LIZ v2 (60-460)',
+    markers: [
+      ['IQCS', 'blue', '1 2', 1, true], ['D3S1358', 'blue', '9-20', 4], ['vWA', 'blue', '11-24', 4], ['D16S539', 'blue', '5 8-15', 4],
+      ['CSF1PO', 'blue', '6-15', 4], ['D6S1043', 'blue', '7-25', 4], ['IQCL', 'blue', '1 2', 1, true],
+      ['Yindel', 'green', '1 2', 1], ['AMEL', 'green', 'X Y', 1], ['D8S1179', 'green', '5-19', 4],
+      ['D21S11', 'green', '24 24.2 25-28 28.2 29 29.2 30 30.2 31 31.2 32 32.2 33 33.2 34 34.2 35 35.2 36-38', 4],
+      ['D18S51', 'green', '7 9 10 10.2 11-13 13.2 14 14.2 15-27', 4], ['D5S818', 'green', '7-18', 4],
+      ['D2S441', 'yellow', '8-11 11.3 12-17', 4], ['D19S433', 'yellow', '5-12 12.2 13 13.2 14 14.2 15 15.2 16 16.2 17 17.2 18.2 19.2', 4],
+      ['FGA', 'yellow', '13-26 26.2 27-30 30.2 31.2 32.2 33.2 42.2 43.2 44.2 45.2 46.2 47.2 48.2 49.2 50.2 51.2', 4],
+      ['D10S1248', 'yellow', '8-19', 4],
+      ['D22S1045', 'red', '8-19', 3], ['D1S1656', 'red', '9-14 14.3 15 15.3 16 16.3 17 17.3 18 18.3 19.3 20.3', 4],
+      ['D13S317', 'red', '5-16', 4], ['D7S820', 'red', '6-15', 4], ['PentaE', 'red', '5-26', 5],
+      ['PentaD', 'purple', '2.2 3.2 5-17', 5], ['TH01', 'purple', '4-9 9.3 10-12 13.3', 4], ['D12S391', 'purple', '14-19 19.3 20-27', 4],
+      ['D2S1338', 'purple', '11-28', 4], ['TPOX', 'purple', '5-15', 4]
+    ]
+  },
+  'GlobalFiler / GlobalFiler Express (ladder-calibrated)': {
+    source: 'Thermo Fisher GlobalFiler kit certificate/user guide (Pub. 4477595 / 4477604): ladder alleles by dye',
+    detect: /TAZ/i, sizeStd: 'GS600 LIZ v2 (60-460)',
+    markers: [
+      ['D3S1358', 'blue', '9-20', 4], ['vWA', 'blue', '11-24', 4], ['D16S539', 'blue', '5 8-15', 4], ['CSF1PO', 'blue', '6-15', 4], ['TPOX', 'blue', '5-15', 4],
+      ['Yindel', 'green', '1 2', 1], ['AMEL', 'green', 'X Y', 1], ['D8S1179', 'green', '5-19', 4],
+      ['D21S11', 'green', '24 24.2 25-28 28.2 29 29.2 30 30.2 31 31.2 32 32.2 33 33.2 34 34.2 35 35.2 36-38', 4],
+      ['D18S51', 'green', '7 9 10 10.2 11-13 13.2 14 14.2 15-27', 4], ['DYS391', 'green', '7-13', 4],
+      ['D2S441', 'yellow', '8-11 11.3 12-17', 4], ['D19S433', 'yellow', '6-12 12.2 13 13.2 14 14.2 15 15.2 16 16.2 17 17.2 18.2 19.2', 4],
+      ['TH01', 'yellow', '4-9 9.3 10 11 13.3', 4],
+      ['FGA', 'yellow', '13-26 26.2 27-30 30.2 31.2 32.2 33.2 42.2 43.2 44.2 45.2 46.2 47.2 48.2 50.2 51.2', 4],
+      ['D22S1045', 'red', '8-19', 3], ['D5S818', 'red', '7-18', 4], ['D13S317', 'red', '5-16', 4], ['D7S820', 'red', '6-15', 4],
+      ['SE33', 'red', '4.2 6.3 8 9 11-20 20.2 21 21.2 22.2 23.2 24.2 25.2 26.2 27.2 28.2 29.2 30.2 31.2 32.2 33.2 34.2 35 35.2 36 37', 4],
+      ['D10S1248', 'purple', '8-19', 4], ['D1S1656', 'purple', '9-14 14.3 15 15.3 16 16.3 17 17.3 18.3 19.3 20.3', 4],
+      ['D12S391', 'purple', '14-19 19.3 20-27', 4], ['D2S1338', 'purple', '11-28', 4]
+    ]
+  },
+  'PowerPlex Fusion 6C (ladder-calibrated)': {
+    source: 'Promega PowerPlex Fusion 6C Technical Manual TMD045 (Table 8: ladder alleles and size ranges)',
+    detect: /6C|TOM|CXR|WEN/i, sizeStd: 'Promega WEN ILS 500',
+    markers: [
+      ['AMEL', 'blue', 'X Y', 1, false, 89, 95], ['D3S1358', 'blue', '9-20', 4, false, 103, 147],
+      ['D1S1656', 'blue', '9-14 14.3 15 15.3 16 16.3 17 17.3 18 18.3 19 19.3 20.3', 4, false, 161, 208],
+      ['D2S441', 'blue', '8-11 11.3 12-17', 4, false, 216, 252], ['D10S1248', 'blue', '8-19', 4, false, 259, 303],
+      ['D13S317', 'blue', '5-17', 4, false, 308, 358], ['PentaE', 'blue', '5-25', 5, false, 371, 471],
+      ['D16S539', 'green', '4-16', 4, false, 84, 132], ['D18S51', 'green', '7-10 10.2 11-13 13.2 14-27', 4, false, 134, 214],
+      ['D2S1338', 'green', '10 12 14-28', 4, false, 224, 296], ['CSF1PO', 'green', '5-16', 4, false, 318, 362],
+      ['PentaD', 'green', '2.2 3.2 5-17', 5, false, 377, 450],
+      ['TH01', 'yellow', '3-9 9.3 10-11 13.3', 4, false, 72, 115], ['vWA', 'yellow', '10-24', 4, false, 127, 183],
+      ['D21S11', 'yellow', '24 24.2 25 25.2 26-28 28.2 29 29.2 30 30.2 31 31.2 32 32.2 33 33.2 34 34.2 35 35.2 36-38', 4, false, 203, 259],
+      ['D7S820', 'yellow', '5-16', 4, false, 269, 313], ['D5S818', 'yellow', '6-18', 4, false, 321, 369], ['TPOX', 'yellow', '4-16', 4, false, 393, 441],
+      ['D8S1179', 'red', '7-19', 4, false, 76, 124], ['D12S391', 'red', '14-17 17.3 18 18.3 19-27', 4, false, 133, 185],
+      ['D19S433', 'red', '5.2 6.2 8-12 12.2 13 13.2 14 14.2 15 15.2 16 16.2 17 17.2 18 18.2', 4, false, 193, 245],
+      ['SE33', 'red', '4.2 6.3 8-20 20.2 21 21.2 22 22.2 23.2 24.2 25.2 26.2 27.2 28.2 29.2 30.2 31.2 32.2 33.2 34.2 35-37 39', 4, false, 270, 408],
+      ['D22S1045', 'red', '7-20', 3, false, 431, 470],
+      ['DYS391', 'purple', '5-16', 4, false, 86, 130],
+      ['FGA', 'purple', '14-18 18.2 19 19.2 20 20.2 21 21.2 22 22.2 23 23.2 24 24.2 25 25.2 26-30 31.2 32.2 33.2 42.2 43.2 44.2 45.2 46.2 48.2 50.2', 4, false, 143, 289],
+      ['DYS576', 'purple', '11-23', 4, false, 308, 356], ['DYS570', 'purple', '10-25', 4, false, 393, 453]
+    ]
+  },
+  'Investigator 24plex QS / GO! (ladder-calibrated)': {
+    source: 'QIAGEN Investigator 24plex QS Kit Handbook (Table 18 ladder alleles; dye groups); QS1 ~74 bp, QS2 ~435 bp',
+    detect: /BT[GYRPO]/i, sizeStd: 'QIAGEN BTO 550 (24plex)',
+    exclude: { purple: [[70, 78], [431, 439]] },
+    markers: [
+      ['AMEL', 'blue', 'X Y', 1], ['TH01', 'blue', '4-9 9.3 10 10.3 11 13 13.3', 4], ['D3S1358', 'blue', '9-21', 4], ['vWA', 'blue', '11-24', 4],
+      ['D21S11', 'blue', '24 24.2 25 26 26.2 27 28 28.2 29 29.2 30 30.2 31 31.2 32 32.2 33 33.2 34 34.2 35 35.2 36 36.2 37 38', 4],
+      ['TPOX', 'green', '4-15', 4], ['DYS391', 'green', '7-13', 4],
+      ['D1S1656', 'green', '10-14 14.3 15 15.3 16 16.3 17 17.3 18 18.3 19.3 20.3', 4], ['D12S391', 'green', '14-17 17.3 18 18.3 19-27', 4],
+      ['SE33', 'green', '3 4.2 6.3 8-13 13.2 14 14.2 15 15.2 16-18 18.2 19 19.2 20 20.2 21 21.2 22 22.2 23.2 24.2 25 25.2 26.2 27.2 28.2 29.2 30.2 31 31.2 32 32.2 33 33.2 34 34.2 35 36 36.2 37 38 39 42', 4],
+      ['D10S1248', 'yellow', '8-19', 4], ['D22S1045', 'yellow', '8-19', 3],
+      ['D19S433', 'yellow', '6.2 8-12 12.2 13 13.2 14 14.2 15 15.2 16 16.2 17 17.2 18.2', 4], ['D8S1179', 'yellow', '7-19', 4], ['D2S1338', 'yellow', '12 14-28', 4],
+      ['D2S441', 'red', '8-11 11.3 12-17', 4], ['D18S51', 'red', '8-10 10.2 11-13 13.2 14 14.2 15-17 17.2 18 18.2 19-21 21.2 22-28', 4],
+      ['FGA', 'red', '14 16-18 18.2 19 19.2 20 20.2 21 21.2 22 22.2 23 23.2 24 24.2 25 25.2 26-30 30.2 31.2 33 34 37.2 42.2 43.2 44.2 45.2 46.2 47.2 48.2 50.2 51.2', 4],
+      ['QS1', 'purple', 'Q S', 1, true], ['D16S539', 'purple', '5 8-15', 4], ['CSF1PO', 'purple', '5-16', 4], ['D13S317', 'purple', '5-17', 4],
+      ['D5S818', 'purple', '6-18', 4], ['D7S820', 'purple', '5-16', 4], ['QS2', 'purple', 'Q S', 1, true]
+    ]
+  }
+};
+function detectKit(info) {
+  var dyes = (info.channels || []).map(function (c) { return c.dyeName || ''; }).join(' ');
+  var names = Object.keys(BUILTIN_KITS);
+  for (var i = 0; i < names.length; i++) { var d = BUILTIN_KITS[names[i]]; if (d.detect && d.detect.test(dyes)) return names[i]; }
+  return null;
+}
+function detectSizeStd(info) {
+  var s = (info.sizeStdName || '') + ' ' + (info.channels || []).map(function (c) { return c.dyeName || ''; }).join(' ');
+  if (/BTO/i.test(s)) return 'QIAGEN BTO 550 (24plex)';
+  if (/WEN|ILS ?500/i.test(s)) return 'Promega WEN ILS 500';
+  if (/600.*60.?-.?460/i.test(s)) return 'GS600 LIZ v2 (60-460)';
+  if (/600/i.test(s)) return 'GS600 LIZ v2 (20-600)';
+  if (/500.*250/i.test(s)) return 'GS500 LIZ (-250)';
+  if (/500/i.test(s) && /LIZ/i.test(s)) return 'GS500 LIZ';
+  if (/LIZ/i.test(s)) return 'GS600 LIZ v2 (60-460)';
+  return null;
+}
+function builtinKit(name) {
+  var d = BUILTIN_KITS[name]; if (!d) return null;
+  var kit = { name: name, source: d.source, exclude: d.exclude || {}, markers: [] };
+  kit.sizeStd = d.sizeStd;
+  d.markers.forEach(function (m) { kit.markers.push({ name: m[0], color: m[1], ladder: expandAlleles(m[2]), repeat: m[3], qc: !!m[4], bins: [], nomMin: m[5] != null ? m[5] : undefined, nomMax: m[6] != null ? m[6] : undefined }); });
+  return kit;
+}
+/* Split the ladder peaks of each dye into consecutive groups, one per marker, using the known ladder allele counts. */
+function binsFromLadderSequence(kit, ladderRes, opt, report) {
+  var colors = {};
+  kit.markers.forEach(function (m) { if (!m.bins.length && m.ladder && m.ladder.length && m.min == null && !m.qc) (colors[m.color] = colors[m.color] || []).push(m); });
+  Object.keys(colors).forEach(function (col) {
+    var ms = colors[col], need = 0; ms.forEach(function (m) { need += m.ladder.length; });
+    var ch = ladderRes.channels.find(function (c) { return c.color === col && !c.isStd; });
+    if (!ch) { report.push(col + ': no channel in ladder'); return; }
+    var ex = (kit.exclude && kit.exclude[col]) || [];
+    var pk = ch.peaks.filter(function (p) { return p.size > 60 && !ex.some(function (w) { return p.size >= w[0] && p.size <= w[1]; }); });
+    // take the tallest peaks; ladder alleles are much higher than stutter/noise
+    var top = pk.slice().sort(function (a, b) { return b.height - a.height; }).slice(0, need).sort(function (a, b) { return a.size - b.size; });
+    if (top.length < need) { report.push(col + ': WARNING only ' + top.length + ' ladder peaks found, ' + need + ' expected — lower the ladder threshold'); return; }
+    var i = 0;
+    ms.forEach(function (m) {
+      var g = top.slice(i, i + m.ladder.length); i += m.ladder.length;
+      m.bins = g.map(function (p, k) { return { allele: m.ladder[k], size: p.size, left: 0.5, right: 0.5, height: p.height }; });
+      // sanity: integer alleles one repeat apart should be ~repeat bp apart
+      var bad = 0, idx = {}; m.bins.forEach(function (b) { idx[b.allele] = b.size; });
+      if (m.repeat >= 3) m.bins.forEach(function (b) { var nx = idx[String(+b.allele + 1)]; if (/^\d+$/.test(b.allele) && nx != null && Math.abs(nx - b.size - m.repeat) > 1.2) bad++; });
+      m.min = g[0].size - Math.max(2, m.repeat * 0.75); m.max = g[g.length - 1].size + Math.max(2, m.repeat * 0.75);
+      var dev = m.nomMin != null ? Math.max(Math.abs(g[0].size - m.nomMin), Math.abs(g[g.length - 1].size - m.nomMax)) : 0;
+      report.push(m.name + ': ' + g.length + ' bins from ladder, ' + g[0].size.toFixed(1) + '–' + g[g.length - 1].size.toFixed(1) + ' bp' + (bad ? '  ⚠ ' + bad + ' irregular spacing — check ladder' : '') + (dev > 6 ? '  ⚠ ' + dev.toFixed(1) + ' bp from the manufacturer range ' + m.nomMin + '–' + m.nomMax : ''));
+    });
+  });
+  // QC markers: fixed windows
+  kit.markers.forEach(function (m) {
+    if (m.qc && !m.bins.length && kit.exclude && kit.exclude[m.color]) {
+      var w = kit.exclude[m.color][m.name === 'IQCS' ? 0 : 1]; if (w) { m.min = w[0]; m.max = w[1]; }
+    }
+  });
+}
+/* Add virtual bins for intermediate alleles (x.1, x.2, x.3 …) and 2 repeats beyond the ladder, flagged for review. */
+function addVirtualBins(kit) {
+  var realRange = {};
+  kit.markers.forEach(function (m) { var r = m.bins.filter(function (b) { return !b.virtual; }); if (r.length) realRange[m.name] = [r[0].size, r[r.length - 1].size]; });
+  kit.markers.forEach(function (m) {
+    if (m.qc || !m.bins.length || !m.repeat || m.repeat < 3) return;
+    var ints = m.bins.filter(function (b) { return /^\d+$/.test(b.allele); }).sort(function (a, b) { return +a.allele - +b.allele; });
+    if (ints.length < 2) return;
+    var have = {}; m.bins.forEach(function (b) { have[b.allele] = 1; });
+    var sizeOf = {}; ints.forEach(function (b) { sizeOf[+b.allele] = b.size; });
+    var lo = +ints[0].allele, hi = +ints[ints.length - 1].allele;
+    var stepLo = (sizeOf[+ints[1].allele] - sizeOf[lo]) / (+ints[1].allele - lo), stepHi = (sizeOf[hi] - sizeOf[+ints[ints.length - 2].allele]) / (hi - +ints[ints.length - 2].allele);
+    for (var a = lo - 2; a <= hi + 2; a++) {
+      if (sizeOf[a] == null) {
+        // interpolate a missing integer inside the range, or extrapolate outside
+        var s = null;
+        if (a < lo) s = sizeOf[lo] - (lo - a) * stepLo; else if (a > hi) s = sizeOf[hi] + (a - hi) * stepHi;
+        else { var p = a - 1, q = a + 1; while (sizeOf[p] == null) p--; while (sizeOf[q] == null) q++; s = sizeOf[p] + (sizeOf[q] - sizeOf[p]) * (a - p) / (q - p); }
+        sizeOf[a] = s;
+        if (!have[String(a)]) { m.bins.push({ allele: String(a), size: s, left: 0.5, right: 0.5, virtual: true }); have[String(a)] = 1; }
+      }
+    }
+    for (a = lo - 2; a < hi + 2; a++) {
+      var step = sizeOf[a + 1] - sizeOf[a];
+      for (var k = 1; k < m.repeat; k++) {
+        var nm = a + '.' + k; if (have[nm]) continue;
+        m.bins.push({ allele: nm, size: sizeOf[a] + step * k / m.repeat, left: 0.4, right: 0.4, virtual: true }); have[nm] = 1;
+      }
+    }
+    // drop virtual bins that fall on or next to another locus of the same dye
+    m.bins = m.bins.filter(function (b) {
+      if (!b.virtual) return true;
+      return !kit.markers.some(function (o) { var rr = realRange[o.name]; return o !== m && o.color === m.color && rr && b.size >= rr[0] - 3 && b.size <= rr[1] + 3; });
+    });
+    m.bins.sort(function (x, y) { return x.size - y.size; });
+    var bmin = m.bins[0].size, bmax = m.bins[m.bins.length - 1].size;
+    m.min = Math.min(m.min, bmin - 1); m.max = Math.max(m.max, bmax + 1);
+    // keep the call window off neighbouring loci too
+    kit.markers.forEach(function (o) { var rr = realRange[o.name]; if (o === m || o.color !== m.color || !rr) return;
+      if (rr[1] < realRange[m.name][0]) m.min = Math.max(m.min, rr[1] + 2); else if (rr[0] > realRange[m.name][1]) m.max = Math.min(m.max, rr[0] - 2); });
+  });
+}
+
+/* Calibrate kit bins with an allelic ladder run (GeneMapper-style offset). */
+function calibrateWithLadder(kit, ladderRes, opt) {
+  var report = [];
+  var cal = JSON.parse(JSON.stringify(kit));
+  var seqBuilt = cal.markers.some(function (m) { return !m.bins.length && m.ladder && m.ladder.length && m.min == null && !m.qc; });
+  if (seqBuilt) {
+    binsFromLadderSequence(cal, ladderRes, opt, report);
+    if (opt.virtualBins !== false) addVirtualBins(cal);
+    cal.fromLadder = true;
+    return { kit: cal, report: report };
+  }
+  var builtAny = false;
+  cal.markers.forEach(function (m) {
+    var ch = ladderRes.channels.find(function (c) { return c.color === m.color && !c.isStd; });
+    if (!ch) { report.push(m.name + ': no ' + m.color + ' channel in ladder'); return; }
+    var pk = m.min == null ? [] : ch.peaks.filter(function (p) { return p.size >= m.min - 4 && p.size <= m.max + 4 && p.height >= (opt.ladderThreshold || 50); });
+    if (!m.bins.length && m.ladder && m.ladder.length) {
+      if (m.qc) return;
+      // build bins from ladder by order, inside the nominal range (margin limited by neighbouring loci)
+      var same = cal.markers.filter(function (x) { return x.color === m.color && x !== m && x.min != null; });
+      var lo = m.min - 6, hi = m.max + 6;
+      same.forEach(function (x) { if (x.max <= m.min) lo = Math.max(lo, (x.max + m.min) / 2); if (x.min >= m.max) hi = Math.min(hi, (x.min + m.max) / 2); });
+      var pk2 = ch.peaks.filter(function (p) { return p.size >= lo && p.size <= hi; });
+      var top = pk2.slice().sort(function (a, b) { return b.height - a.height; }).slice(0, m.ladder.length).sort(function (a, b) { return a.size - b.size; });
+      if (top.length === m.ladder.length) {
+        m.bins = top.map(function (p, i) { return { allele: m.ladder[i], size: p.size, left: 0.5, right: 0.5 }; });
+        var bad = 0, idx = {}; m.bins.forEach(function (b) { idx[b.allele] = b.size; });
+        if (m.repeat >= 3) m.bins.forEach(function (b) { var nx = idx[String(+b.allele + 1)]; if (/^\d+$/.test(b.allele) && nx != null && Math.abs(nx - b.size - m.repeat) > 1.2) bad++; });
+        m.min = top[0].size - Math.max(2, m.repeat * 0.75); m.max = top[top.length - 1].size + Math.max(2, m.repeat * 0.75);
+        builtAny = true;
+        report.push(m.name + ': ' + top.length + ' bins from ladder, ' + top[0].size.toFixed(1) + '–' + top[top.length - 1].size.toFixed(1) + ' bp' + (bad ? '  ⚠ ' + bad + ' irregular spacing — check ladder' : ''));
+      } else report.push(m.name + ': ⚠ ladder peaks found ' + top.length + ' / expected ' + m.ladder.length + ' — lower the ladder threshold or check the run');
+      return;
+    }
+    var real = m.bins.filter(function (b) { return !b.virtual; });
+    if (m.qc && !real.length) return;
+    if (!real.length || !pk.length) { report.push(m.name + ': no ladder peaks'); return; }
+    var bestS = 0, bestN = -1, bestE = 1e9;
+    for (var s = -4; s <= 4.001; s += 0.05) {
+      var nHit = 0, err = 0;
+      real.forEach(function (b) {
+        var d = 1e9; pk.forEach(function (p) { var dd = Math.abs(p.size - (b.size + s)); if (dd < d) d = dd; });
+        if (d <= 0.3) { nHit++; err += d; }
+      });
+      if (nHit > bestN || (nHit === bestN && err < bestE)) { bestN = nHit; bestE = err; bestS = s; }
+    }
+    // refine with median
+    var diffs = [];
+    real.forEach(function (b) {
+      var bp = null, d = 1e9; pk.forEach(function (p) { var dd = Math.abs(p.size - (b.size + bestS)); if (dd < d) { d = dd; bp = p; } });
+      if (bp && d <= 0.3) diffs.push(bp.size - b.size);
+    });
+    diffs.sort(function (a, b) { return a - b; });
+    var off = diffs.length ? diffs[diffs.length >> 1] : 0;
+    m.bins.forEach(function (b) { b.size += off; }); m.min += off; m.max += off;
+    report.push(m.name + ': offset ' + (off >= 0 ? '+' : '') + off.toFixed(2) + ' bp (' + diffs.length + '/' + real.length + ' ladder alleles)');
+  });
+  if (builtAny) { if (opt.virtualBins !== false) addVirtualBins(cal); cal.fromLadder = true; }
+  return { kit: cal, report: report };
+}
+
+/* ---------- allele calling ---------- */
+function callAlleles(res, kit, opt) {
+  var profile = {}, order = [];
+  var allPeaks = [];
+  res.channels.forEach(function (c) { if (!c.isStd) c.peaks.forEach(function (p) { allPeaks.push(p); }); });
+  kit.markers.forEach(function (m) {
+    if (!m.color || m.qc || !m.bins.length) return;
+    var ch = res.channels.find(function (c) { return c.color === m.color && !c.isStd; });
+    if (!ch) return;
+    var calls = [];
+    ch.peaks.forEach(function (p) {
+      if (p.size < m.min || p.size > m.max || p.height < opt.threshold) return;
+      // if another locus of this dye owns this size with a real bin, leave the peak to it
+      var owned = kit.markers.some(function (o) { return o !== m && o.color === m.color && !o.qc && o.bins.some(function (b) { return !b.virtual && Math.abs(p.size - b.size) <= 0.5; }); });
+      if (owned) return;
+      var bin = null, bd = 1e9;
+      m.bins.forEach(function (b) { var d = p.size - b.size; if (d >= -b.left && d <= b.right && Math.abs(d) < bd) { bd = Math.abs(d); bin = b; } });
+      calls.push({ allele: bin ? bin.allele : 'OL', size: p.size, height: p.height, scan: p.scan, flags: [], off: !bin, virtual: !!(bin && bin.virtual), peak: p });
+    });
+    // pull-up
+    if (opt.pullup > 0) calls.forEach(function (c) {
+      allPeaks.forEach(function (q) {
+        if (q.color !== m.color && Math.abs(q.scan - c.scan) <= 1.5 && c.height < q.height * opt.pullup) c.flags.push('pull-up');
+      });
+    });
+    // stutter
+    var rep = m.repeat || 4;
+    var back = (opt.markerStutter && opt.markerStutter[m.name] != null) ? opt.markerStutter[m.name] : opt.backStutter;
+    calls.forEach(function (c) {
+      calls.forEach(function (q) {
+        if (q === c) return;
+        if (Math.abs((q.size - rep) - c.size) <= 0.6 && c.height < q.height * back) c.flags.push('stutter');
+        if (opt.fwdStutter > 0 && Math.abs((q.size + rep) - c.size) <= 0.6 && c.height < q.height * opt.fwdStutter) c.flags.push('stutter+');
+        if (opt.minusA && Math.abs((q.size - 1) - c.size) <= 0.4 && c.height < q.height * 0.15) c.flags.push('-A');
+      });
+    });
+    if (opt.dropOL) calls.forEach(function (c) { if (c.off) c.flags.push('OL'); });
+    calls.forEach(function (c) { c.keep = c.flags.length === 0; });
+    // merge duplicates in same bin (keep tallest)
+    var byA = {};
+    calls.forEach(function (c) { if (!c.keep || c.off) return; var o = byA[c.allele]; if (o) { if (o.height >= c.height) c.keep = false; else { o.keep = false; byA[c.allele] = c; } } else byA[c.allele] = c; });
+    profile[m.name] = calls; order.push(m.name);
+  });
+  return { profile: profile, order: order };
+}
+
+/* ---------- GeneMapper exported table ---------- */
+function parseGMTable(text) {
+  var lines = text.split(/\r?\n/).filter(function (l) { return l.trim(); });
+  var delim = lines[0].indexOf('\t') >= 0 ? '\t' : ',';
+  var hdr = lines[0].split(delim).map(function (h) { return h.trim().replace(/"/g, ''); });
+  var low = hdr.map(function (h) { return h.toLowerCase().replace(/[\s_]/g, ''); });
+  var iS = low.indexOf('samplename'); if (iS < 0) iS = low.indexOf('samplefile'); if (iS < 0) iS = low.indexOf('sample');
+  var iM = low.indexOf('marker'); if (iM < 0) iM = low.indexOf('locus');
+  if (iS < 0 || iM < 0) throw new Error('Table needs "Sample Name" and "Marker" columns');
+  var aCols = [], hCols = {}, sCols = {};
+  low.forEach(function (h, i) {
+    var a = h.match(/^allele(\d+)$/); if (a) aCols.push([+a[1], i]);
+    var hh = h.match(/^height(\d+)$/); if (hh) hCols[+hh[1]] = i;
+    var ss = h.match(/^size(\d+)$/); if (ss) sCols[+ss[1]] = i;
+  });
+  aCols.sort(function (a, b) { return a[0] - b[0]; });
+  var samples = {}, sorder = [];
+  lines.slice(1).forEach(function (l) {
+    var c = l.split(delim).map(function (x) { return x.trim().replace(/"/g, ''); });
+    var sn = c[iS], mk = c[iM]; if (!sn || !mk) return;
+    if (!samples[sn]) { samples[sn] = { profile: {}, order: [] }; sorder.push(sn); }
+    var S = samples[sn];
+    if (!S.profile[mk]) { S.profile[mk] = []; S.order.push(mk); }
+    aCols.forEach(function (ac) {
+      var v = c[ac[1]]; if (!v) return;
+      var h = hCols[ac[0]] != null && isNum(c[hCols[ac[0]]]) ? Math.round(+c[hCols[ac[0]]]) : null;
+      var sz = sCols[ac[0]] != null && isNum(c[sCols[ac[0]]]) ? +c[sCols[ac[0]]] : null;
+      S.profile[mk].push({ allele: v, height: h, size: sz, flags: v === 'OL' ? ['OL'] : [], keep: v !== 'OL', off: v === 'OL' });
+    });
+  });
+  return sorder.map(function (n) { return { sampleName: n, profile: samples[n].profile, order: samples[n].order }; });
+}
+
+/* ---------- marker names & CSV writers ---------- */
+var NON_AUTO = /^(IQCS|IQCL|QS1|QS2|AMEL|AM|AMELOGENIN|YINDEL|Y-?INDEL|DYS\d+.*|DXS\d+.*|IQCS|IQCL|QS1|QS2|SRY|RS\d+|.*-Y)$/i;
+function canonMarker(n, style) {
+  var k = n.replace(/[\s_]/g, '').toUpperCase();
+  var map = { TH01: style.th01 || 'THO1', THO1: style.th01 || 'THO1', PENTAE: 'PentaE', PENTAD: 'PentaD', VWA: 'vWA', FGA: 'FGA', TPOX: 'TPOX', CSF1PO: 'CSF1PO', SE33: 'SE33' };
+  if (map[k]) return map[k];
+  return n.replace(/\s+/g, '');
+}
+function alleleSort(a, b) {
+  var na = parseFloat(a), nb = parseFloat(b);
+  if (isNaN(na) || isNaN(nb)) return String(a).localeCompare(String(b));
+  return na - nb;
+}
+function finalCalls(profile, order, opt) {
+  // returns [{marker, calls:[{allele,height}]}] after filters, renaming, ordering
+  var rows = {}, names = [];
+  order.forEach(function (mk) {
+    var nm = canonMarker(mk, opt.style || {});
+    if (opt.autosomalOnly && NON_AUTO.test(nm.replace(/\s/g, ''))) return;
+    var calls = (profile[mk] || []).filter(function (c) { return c.keep; }).map(function (c) { return { allele: c.allele, height: c.height }; });
+    calls.sort(function (a, b) { return alleleSort(a.allele, b.allele); });
+    rows[nm] = calls; names.push(nm);
+  });
+  var ord = [];
+  if (opt.markerOrder && opt.markerOrder.length) {
+    opt.markerOrder.forEach(function (m) { var c = canonMarker(m, opt.style || {}); if (rows[c] && ord.indexOf(c) < 0) ord.push(c); });
+  }
+  names.forEach(function (m) { if (ord.indexOf(m) < 0) ord.push(m); });
+  return ord.map(function (m) { return { marker: m, calls: rows[m] }; });
+}
+function csvAlleles(label, rows, isReference, minCols) {
+  var K = isReference ? 2 : (minCols || 4);
+  rows.forEach(function (r) { if (r.calls.length > K) K = r.calls.length; });
+  var hdr = ['SampleName', 'Marker']; for (var i = 1; i <= K; i++) hdr.push('Allele' + i);
+  var out = [hdr.join(',')];
+  rows.forEach(function (r) {
+    var al = r.calls.map(function (c) { return c.allele; });
+    if (isReference && al.length === 1) al = [al[0], al[0]];
+    var line = [label, r.marker]; for (var i = 0; i < K; i++) line.push(al[i] != null ? al[i] : '');
+    out.push(line.join(','));
+  });
+  return out.join('\n') + '\n';
+}
+function csvContinuous(label, rows, minCols) {
+  var K = minCols || 6;
+  rows.forEach(function (r) { if (r.calls.length > K) K = r.calls.length; });
+  var hdr = ['SampleName', 'Marker']; for (var i = 1; i <= K; i++) { hdr.push('Allele' + i); hdr.push('Height' + i); }
+  var out = [hdr.join(',')];
+  rows.forEach(function (r) {
+    var line = [label, r.marker];
+    for (var i = 0; i < K; i++) { var c = r.calls[i]; line.push(c ? c.allele : ''); line.push(c && c.height != null ? c.height : ''); }
+    out.push(line.join(','));
+  });
+  return out.join('\n') + '\n';
+}
+
+return { readABIF: readABIF, loadABIF: loadABIF, baselineCorrect: baselineCorrect, findPeaks: findPeaks, SIZE_STANDARDS: SIZE_STANDARDS,
+  matchStandard: matchStandard, makeSizer: makeSizer, analyseTrace: analyseTrace, parsePanels: parsePanels, parseBins: parseBins,
+  parseKitCSV: parseKitCSV, buildKit: buildKit, finishKit: finishKit, kitToCSV: kitToCSV, calibrateWithLadder: calibrateWithLadder,
+  callAlleles: callAlleles, BUILTIN_KITS: BUILTIN_KITS, detectKit: detectKit, detectSizeStd: detectSizeStd, builtinKit: builtinKit, addVirtualBins: addVirtualBins, parseGMTable: parseGMTable, finalCalls: finalCalls, csvAlleles: csvAlleles, csvContinuous: csvContinuous,
+  canonMarker: canonMarker, NON_AUTO: NON_AUTO, COLORS: COLORS };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+
+
+</script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var S={kit:null,kitRaw:{panels:null,bins:null},ladderInfo:null,ladderRes:null,calKit:null,samples:[],sel:-1,dye:'all',previewKind:'allele'};
+var ROLE={evidence:'Evidence / Mixture',victim:'Victim',accused:'Accused',other:'Other reference',ladder:'Allelic ladder',skip:'Ignore (control / blank)'};
+var DEFLABEL={evidence:'Mixture',victim:'Victim',accused:'Accused',other:'Reference',ladder:'Ladder',skip:'Ignored'};
+var COLHEX={blue:'#2a62d6',green:'#1f9d55',yellow:'#2b2b2b',red:'#d43c3c',purple:'#8a3fc7',orange:'#e07b00'};
+
+Object.keys(Core.BUILTIN_KITS).forEach(function(k){var o=document.createElement('option');o.textContent=k;$('builtin').appendChild(o);});
+(function(){var o=document.createElement('option');o.value='auto';o.textContent='Auto (from file / kit)';$('sizeStd').appendChild(o);})();
+Object.keys(Core.SIZE_STANDARDS).forEach(function(k){var o=document.createElement('option');o.textContent=k;$('sizeStd').appendChild(o);});
+function store(){try{return window.localStorage;}catch(e){return null;}}
+function savedKits(){var st=store();if(!st)return {};try{return JSON.parse(st.getItem('strcsv_kits')||'{}');}catch(e){return {};}}
+function refreshSaved(){var k=savedKits(),sel=$('savedKits');sel.innerHTML='';Object.keys(k).forEach(function(n){var o=document.createElement('option');o.textContent=n;sel.appendChild(o);});if(!sel.options.length){var o=document.createElement('option');o.textContent='(none)';o.disabled=true;sel.appendChild(o);}}
+refreshSaved();
+(function restoreSettings(){var st=store();if(!st)return;try{var v=JSON.parse(st.getItem('strcsv_settings')||'{}');Object.keys(v).forEach(function(id){var el=$(id);if(!el)return;if(el.type==='checkbox')el.checked=v[id];else el.value=v[id];});}catch(e){}})();
+function saveSettings(){var st=store();if(!st)return;var ids=['sizeStd','customStd','stdChan','at','stdAt','backSt','fwdSt','pullup','mkSt','minusA','useAna','dropOL','autoOnly','th01','useOrig','mOrder','colEv','colCont','contRefs'],v={};ids.forEach(function(id){var el=$(id);v[id]=el.type==='checkbox'?el.checked:el.value;});try{st.setItem('strcsv_settings',JSON.stringify(v));}catch(e){}}
+
+function stdFor(info){var v=$('sizeStd').value;if(v!=='auto')return v;var d=info&&Core.detectSizeStd(info);if(d)return d;var k=S.kit&&S.kit.sizeStd;return k||'GS600 LIZ v2 (60-460)';}
+function opts(info){
+  var ms={};($('mkSt').value||'').split(/[,;]/).forEach(function(t){var m=t.split('=');if(m.length===2&&!isNaN(+m[1]))ms[m[0].trim()]=+m[1]/100;});
+  var cs=($('customStd').value||'').split(/[,\s]+/).filter(Boolean).map(Number).filter(function(x){return !isNaN(x);}).sort(function(a,b){return a-b;});
+  return {sizeStd:stdFor(info),customStd:cs,sizeStdChannel:$('stdChan').value,threshold:+$('at').value||50,stdThreshold:+$('stdAt').value||30,ladderThreshold:+$('stdAt').value||30,
+    backStutter:(+$('backSt').value||0)/100,fwdStutter:(+$('fwdSt').value||0)/100,pullup:(+$('pullup').value||0)/100,markerStutter:ms,minusA:$('minusA').checked,dropOL:$('dropOL').checked,
+    autosomalOnly:$('autoOnly').checked,useAnalyzed:$('useAna').checked,style:{th01:$('th01').checked?'THO1':'TH01'},markerOrder:$('mOrder').value.split(/[,\s]+/).filter(Boolean)};
+}
+function readText(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result);};r.onerror=rej;r.readAsText(f);});}
+function readBuf(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result);};r.onerror=rej;r.readAsArrayBuffer(f);});}
+function setMsg(el,txt,cls){el.className='msg'+(cls?' '+cls:'');el.textContent=txt;}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* ---------- kit ---------- */
+function rebuildKit(){
+  if(!S.kitRaw.panels&&!S.kitRaw.bins)return;
+  var r=Core.buildKit(S.kitRaw.panels,S.kitRaw.bins,$('panelSel').value||null);
+  var sel=$('panelSel'),cur=sel.value;sel.innerHTML='';r.panelNames.forEach(function(n){var o=document.createElement('option');o.textContent=n;sel.appendChild(o);});
+  if(cur&&r.panelNames.indexOf(cur)>=0)sel.value=cur;
+  setKit(r.kit);
+}
+function setKit(kit){S.kit=kit;S.calKit=null;runAll();}
+function renderKit(){
+  var k=S.calKit||S.kit;if(!k){return;}
+  var nb=0,nodye=0;k.markers.forEach(function(m){nb+=m.bins.length;if(!m.color)nodye++;});
+  var t='Kit "'+k.name+'": '+k.markers.length+' markers, '+nb+' bins'+(S.calKit?' · calibrated with allelic ladder':'')+'.';
+  if(nodye)t+=' '+nodye+' markers have no dye assigned — load the Panels file or set dyes below.';
+  var noBins=k.markers.filter(function(m){return !m.bins.length&&!m.qc;}).length;
+  if(noBins)t+=' '+noBins+' markers have no bins'+(S.ladderRes?' — see the ladder report':' — load the allelic ladder (.hid/.fsa) from the same run');
+  if(k.source)t+=' Source: '+k.source+'.';
+  setMsg($('kitMsg'),t,(nodye||noBins)?'warn':'ok');
+  var h='<tr><th>Marker</th><th>Dye</th><th>Min bp</th><th>Max bp</th><th>Repeat</th><th>Bins</th><th>Alleles</th></tr>';
+  S.kit.markers.forEach(function(m,i){
+    var cm=(S.calKit||S.kit).markers[i];
+    h+='<tr><td>'+esc(m.name)+'</td><td><select data-i="'+i+'" class="kdye">'+['','blue','green','yellow','red','purple'].map(function(c){return '<option'+(c===(m.color||'')?' selected':'')+'>'+c+'</option>';}).join('')+'</select></td><td>'+(cm.min!=null?cm.min.toFixed(1):'')+'</td><td>'+(cm.max!=null?cm.max.toFixed(1):'')+'</td><td>'+(m.repeat||'')+'</td><td>'+cm.bins.length+'</td><td class="note">'+esc(cm.bins.map(function(b){return b.allele;}).join(' ')).slice(0,160)+'</td></tr>';
+  });
+  $('kitTable').innerHTML=h;
+  Array.prototype.forEach.call(document.querySelectorAll('.kdye'),function(s){s.onchange=function(){S.kit.markers[+s.dataset.i].color=s.value||null;S.calKit=null;applyLadder();renderKit();};});
+}
+function applyLadder(){
+  if(!S.kit||!S.ladderInfo){$('ladDet').style.display='none';return;}
+  var o=opts(S.ladderInfo);o.threshold=o.ladderThreshold;
+  S.ladderRes=Core.analyseTrace(S.ladderInfo,o);
+  $('ladDet').style.display='';$('ladDet').open=true;
+  if(!S.ladderRes.ok){$('ladRep').textContent='Ladder: '+S.ladderRes.msg;return;}
+  var c=Core.calibrateWithLadder(S.kit,S.ladderRes,o);S.calKit=c.kit;
+  $('ladRep').textContent='Ladder '+S.ladderInfo.sampleName+': '+S.ladderRes.msg+'\n'+c.report.join('\n');
+}
+$('fPanels').onchange=function(e){var f=e.target.files[0];if(!f)return;readText(f).then(function(t){S.kitRaw.panels=t;S.kitMode='custom';rebuildKit();});};
+$('fBins').onchange=function(e){var f=e.target.files[0];if(!f)return;readText(f).then(function(t){S.kitRaw.bins=t;S.kitMode='custom';rebuildKit();});};
+$('panelSel').onchange=rebuildKit;
+$('fKitCsv').onchange=function(e){var f=e.target.files[0];if(!f)return;readText(f).then(function(t){try{var k=Core.parseKitCSV(t);k.name=f.name.replace(/\.[^.]+$/,'');S.kitRaw={panels:null,bins:null};S.kitMode='custom';S.kit=k;runAll();}catch(err){setMsg($('kitMsg'),err.message,'bad');}});};
+$('fLadder').onchange=function(e){if(!e.target.files.length)return;addFiles(e.target.files,'ladder');e.target.value='';};
+$('loadBuiltin').onclick=function(){S.kitRaw={panels:null,bins:null};S.kitMode=$('builtin').value==='auto'?'auto':'builtin';if(S.kitMode==='builtin')S.kit=Core.builtinKit($('builtin').value);else S.kit=null;runAll();};
+$('saveKit').onclick=function(){var kk=(S.calKit&&S.calKit.fromLadder)?JSON.parse(JSON.stringify(S.calKit)):S.kit;if(!kk)return;if(S.calKit&&S.calKit.fromLadder){kk.name=S.kit.name.replace(/ \(ladder-calibrated\)/,'')+' bins ('+(S.ladderInfo?S.ladderInfo.sampleName:'ladder')+')';delete kk.fromLadder;}var st=store();if(!st){setMsg($('kitMsg'),'Browser storage is unavailable here — use “Download kit CSV” instead.','warn');return;}var k=savedKits();k[kk.name||'Kit']=kk;try{st.setItem('strcsv_kits',JSON.stringify(k));refreshSaved();setMsg($('kitMsg'),'Kit "'+kk.name+'" saved in this browser.','ok');}catch(e){setMsg($('kitMsg'),'Could not save: '+e.message,'bad');}};
+$('loadSaved').onclick=function(){var k=savedKits()[$('savedKits').value];if(k){S.kitRaw={panels:null,bins:null};S.kitMode='custom';S.kit=k;runAll();}};
+$('delSaved').onclick=function(){var st=store();if(!st)return;var k=savedKits();delete k[$('savedKits').value];st.setItem('strcsv_kits',JSON.stringify(k));refreshSaved();};
+$('dlKit').onclick=function(){var kk=S.calKit||S.kit;if(kk)download((S.kit.name||'kit').replace(/[^\w.-]+/g,'_')+'_bins.csv',Core.kitToCSV(kk));};
+
+
+/* ---------- samples ---------- */
+function guessRole(name){var n=name.toLowerCase();if(/victim|\bvic\b|_v\d|deceased/.test(n))return 'victim';if(/accused|suspect|\bacc\b|_s\d|_a\d/.test(n))return 'accused';if(/ladder/.test(n))return 'other';return 'evidence';}
+function isLadderName(n){return /ladder|allelic|(^|[_\s-])AL([_\s-]|\d|$)/i.test(n);}
+function addFiles(files,forceRole){
+  var jobs=Array.prototype.map.call(files,function(f){
+    var ext=(f.name.split('.').pop()||'').toLowerCase();
+    if(['fsa','hid','ab1'].indexOf(ext)>=0){
+      return readBuf(f).then(function(b){
+        var s={file:f.name,kind:'abif',role:'evidence',label:'',status:'',cls:''};
+        try{s.info=Core.loadABIF(b,f.name);s.sampleName=s.info.sampleName;}catch(err){s.sampleName=f.name;s.status=err.message;s.cls='bad';}
+        s.role=forceRole||(isLadderName(s.sampleName+' '+f.name)?'ladder':guessRole(s.sampleName+' '+f.name));s.label=DEFLABEL[s.role];
+        S.samples.push(s);
+      });
+    }
+    return readText(f).then(function(t){
+      if(/^\s*(Version|Kit Type|Chemistry Kit)/m.test(t)&&/Marker Name|blue|green/i.test(t)){ // a GeneMapper panels/bins file dropped by mistake
+        if(/Marker Name/i.test(t))S.kitRaw.bins=t;else S.kitRaw.panels=t;S.kitMode='custom';rebuildKit();return;}
+      try{var list=Core.parseGMTable(t);
+        list.forEach(function(g){var s={file:f.name,kind:'table',sampleName:g.sampleName,table:g,role:guessRole(g.sampleName),status:'',cls:''};s.label=DEFLABEL[s.role];s.profile=JSON.parse(JSON.stringify(g.profile));s.order=g.order.slice();s.status='Imported '+g.order.length+' markers from table';s.cls='ok';S.samples.push(s);});
+      }catch(err){S.samples.push({file:f.name,kind:'none',sampleName:f.name,role:'skip',label:'',status:'Not a recognised file: '+err.message,cls:'bad'});}
+    });
+  });
+  setMsg($('kitMsg'),'Reading '+jobs.length+' file(s)…','');
+  Promise.all(jobs).then(function(){
+    // stable order: ladder first, then by file name
+    S.samples.sort(function(x,y){return (x.role==='ladder'?0:1)-(y.role==='ladder'?0:1)||String(x.file).localeCompare(String(y.file),undefined,{numeric:true});});
+    S.sel=-1;runAll();
+  });
+}
+function ensureKit(){
+  if(S.kitMode==='custom'||S.kitMode==='builtin')return;
+  var ref=S.samples.find(function(s){return s.info&&s.info.channels&&s.info.channels.length;});
+  if(!ref)return;
+  var name=Core.detectKit(ref.info);
+  if(name&&(!S.kit||S.kit.name!==name)){S.kit=Core.builtinKit(name);S.kitAuto=true;$('builtin').value='auto';}
+  if(!name&&!S.kit)setMsg($('kitMsg'),'Kit could not be detected from the dye names ('+ref.info.channels.map(function(c){return c.dyeName;}).join(', ')+'). Choose it in the Kit list and click Apply.','warn');
+}
+function runAll(){
+  ensureKit();
+  var L=S.samples.find(function(s){return s.role==='ladder'&&s.info&&s.info.channels.length;});
+  S.ladderInfo=L?L.info:null;S.calKit=null;S.ladderRes=null;
+  if(S.kit)applyLadder();
+  renderKit();
+  S.samples.forEach(function(s){
+    if(s.role==='ladder'){s.profile=null;s.res=S.ladderRes;if(s===L){var nw=($('ladRep').textContent.match(/⚠/g)||[]).length;s.status=S.ladderRes&&S.ladderRes.ok?('Ladder used for bins · '+S.ladderRes.msg+(nw?' · ⚠ '+nw+' warning(s) — see ladder report':'')):(S.ladderRes?S.ladderRes.msg:'Ladder (load a kit to use it)');s.cls=S.ladderRes&&S.ladderRes.ok?(nw?'warn':'ok'):'warn';}else{s.status='Additional ladder (not used)';s.cls='';}return;}
+    if(s.kind==='abif')analyse(s);
+  });
+  renderSamples();
+  var first=S.samples.findIndex(function(s){return s.role!=='ladder'&&s.role!=='skip'&&(s.profile||s.res);});
+  select(S.sel>=0&&S.sel<S.samples.length?S.sel:(first>=0?first:(S.samples.length?0:-1)));
+}
+function analyse(s){
+  if(s.kind!=='abif'||!s.info)return;
+  if(s.info.encrypted&&!s.info.channels.length){s.status='HID ('+(s.info.instrument||'')+(s.info.well?', well '+s.info.well:'')+'): no readable dye channels were found in this file. Export the genotype table from GeneMapper ID‑X and load it here.';s.cls='bad';s.profile=null;return;}
+  var o=opts(s.info);s.res=Core.analyseTrace(s.info,o);
+  if(!s.res.ok){s.status=s.res.msg;s.cls='bad';s.profile=null;
+    if(s.res.stdPeaks){var best=s.res.stdPeaks.map(function(c){return c;});s.stdHint=best;}
+    return;}
+  var kit=S.calKit||S.kit;
+  if(!kit){s.status=(s.info.recovered?'HID read · ':'')+s.res.msg+'. Choose a kit to call alleles.';s.cls='warn';s.profile=null;return;}
+  if(!kit.markers.some(function(m){return m.bins.length;})){s.status=(s.info.recovered?'HID read · ':'')+s.res.msg+'. No bins yet — add the allelic ladder of this run (drop it here, or set a file’s role to “Allelic ladder”).';s.cls='warn';s.profile=null;return;}
+  var c=Core.callAlleles(s.res,kit,o);s.profile=c.profile;s.order=c.order;
+  var n=0;c.order.forEach(function(m){if(c.profile[m].some(function(x){return x.keep;}))n++;});
+  s.status=(s.info.recovered?'HID read · ':'')+s.res.msg+'. '+n+' markers with calls.';s.cls='ok';
+}
+function renderSamples(){
+  var tb=$('sampTable').tBodies[0],h='';
+  S.samples.forEach(function(s,i){
+    var loci=s.profile?Object.keys(s.profile).filter(function(m){return s.profile[m].some(function(c){return c.keep;});}).length:'';
+    h+='<tr class="'+(i===S.sel?'sel':'')+'"><td>'+esc(s.file)+'</td><td>'+esc(s.sampleName)+'</td><td><select data-i="'+i+'" class="srole">'+Object.keys(ROLE).map(function(r){return '<option value="'+r+'"'+(r===s.role?' selected':'')+'>'+ROLE[r]+'</option>';}).join('')+'</select></td>'+
+       '<td><input type="text" data-i="'+i+'" class="slabel" value="'+esc(s.label)+'"></td><td><div class="msg '+s.cls+'" style="margin:0">'+esc(s.status)+'</div></td><td>'+loci+'</td><td class="row"><button class="sec sm sview" data-i="'+i+'">Review</button><button class="danger sm sdel" data-i="'+i+'">✕</button></td></tr>';
+  });
+  tb.innerHTML=h||'<tr><td colspan="7" class="note">No samples yet.</td></tr>';
+  q('.srole').forEach(function(el){el.onchange=function(){var s=S.samples[+el.dataset.i],old=DEFLABEL[s.role],wasL=s.role==='ladder';s.role=el.value;if(!s.label||s.label===old)s.label=DEFLABEL[s.role];if(wasL||s.role==='ladder'){S.sel=+el.dataset.i;runAll();}else{renderSamples();preview();}};});
+  q('#sampTable tbody tr').forEach(function(tr,i){tr.onclick=function(e){if(/SELECT|INPUT|BUTTON/.test(e.target.tagName))return;select(i);};tr.style.cursor='pointer';});
+  q('.slabel').forEach(function(el){el.oninput=function(){S.samples[+el.dataset.i].label=el.value.replace(/[,\s]+/g,'_');preview();};});
+  q('.sview').forEach(function(el){el.onclick=function(){select(+el.dataset.i);};});
+  q('.sdel').forEach(function(el){el.onclick=function(){var i=+el.dataset.i;S.samples.splice(i,1);if(S.sel>=S.samples.length)S.sel=S.samples.length-1;renderSamples();select(S.sel);};});
+}
+function q(sel){return Array.prototype.slice.call(document.querySelectorAll(sel));}
+var drop=$('drop');drop.onclick=function(){$('fSamples').click();};
+$('fSamples').onchange=function(e){addFiles(e.target.files);e.target.value='';};
+document.addEventListener('dragover',function(e){e.preventDefault();});
+document.addEventListener('drop',function(e){if(e.target.closest&&e.target.closest('#drop'))return;if(e.target.type==='file')return;e.preventDefault();if(e.dataTransfer&&e.dataTransfer.files.length)addFiles(e.dataTransfer.files);});
+drop.ondragover=function(e){e.preventDefault();drop.classList.add('over');};drop.ondragleave=function(){drop.classList.remove('over');};
+drop.ondrop=function(e){e.preventDefault();drop.classList.remove('over');addFiles(e.dataTransfer.files);};
+$('reanalyse').onclick=function(){saveSettings();runAll();};
+['sizeStd','at','stdAt','backSt','fwdSt','pullup','minusA','dropOL','useAna','stdChan','customStd','mkSt'].forEach(function(id){$(id).addEventListener('change',function(){saveSettings();if(S.samples.length)runAll();});});
+['autoOnly','th01','useOrig','mOrder','colEv','colCont'].forEach(function(id){$(id).addEventListener('change',function(){saveSettings();preview();var s=S.samples[S.sel];if(s)renderGeno(s);});});
+
+/* ---------- review ---------- */
+function select(i){
+  S.sel=i;renderSamples();var s=S.samples[i];
+  if(!s){$('reviewCard').style.display='none';preview();return;}
+  $('reviewCard').style.display='';$('revTitle').textContent=s.sampleName+' — '+ROLE[s.role];
+  var tabs=$('dyeTabs');tabs.innerHTML='';
+  if(s.res&&s.res.channels&&s.res.channels.length){
+    ['all'].concat(s.res.channels.map(function(c){return c.color||('ch'+c.id);})).forEach(function(d){var b=document.createElement('button');b.className=d===S.dye?'':'sec';b.textContent=d==='all'?'All dyes':d+(d==='orange'?' (size std)':'');b.onclick=function(){S.dye=d;select(S.sel);};tabs.appendChild(b);});
+    $('epg').style.display='';drawEPG(s);
+  } else $('epg').style.display='none';
+  if(s.stdHint&&!s.res.ok){var lines=s.stdHint.map(function(c){return 'channel '+c.id+' ('+(c.dyeName||'?')+'): '+c.peaks.length+' peaks at scans '+c.peaks.slice(0,60).map(function(p){return Math.round(p.scan)+'('+p.height+')';}).join(' ');});
+    $('genoTable').innerHTML='<tr><td><div class="msg bad">'+esc(s.status)+'</div><p class="note">Detected peaks (to help identify the size standard):</p><pre>'+esc(lines.join('\n'))+'</pre></td></tr>';}
+  else renderGeno(s);
+  preview();
+}
+function renderGeno(s){
+  if(!s.profile){$('genoTable').innerHTML='<tr><td><div class="msg '+s.cls+'">'+esc(s.status)+'</div></td></tr>';return;}
+  var h='<tr><th style="width:110px">Marker</th><th>Peaks (allele · height RFU)</th></tr>';
+  s.order.forEach(function(m){
+    var mk=(S.calKit||S.kit||{markers:[]}).markers.find(function(x){return x.name===m;});
+    h+='<tr><td><span class="dot" style="background:'+(mk&&mk.color?COLHEX[mk.color]:'#999')+'"></span> '+esc(Core.canonMarker(m,opts().style))+'</td><td>';
+    s.profile[m].forEach(function(c,j){
+      h+='<span class="chip'+(c.keep?'':' off')+(c.off?' ol':'')+'" data-m="'+esc(m)+'" data-j="'+j+'" title="'+(c.size!=null?'size '+(+c.size).toFixed(2)+' bp':'')+'"><b>'+esc(c.allele)+'</b><i>'+(c.height!=null?c.height:'')+'</i>'+(c.flags&&c.flags.length?'<span class="fl">'+esc(c.flags.join(','))+'</span>':'')+(c.virtual?'<span class="fl" title="Allele not present in the allelic ladder (virtual bin) — verify">virtual</span>':'')+'</span>';
+    });
+    h+='<input type="text" class="addA" data-m="'+esc(m)+'" placeholder="+ allele[:height]" style="width:120px;padding:2px 6px;font-size:12px"></td></tr>';
+  });
+  $('genoTable').innerHTML=h;
+  q('#genoTable .chip').forEach(function(el){el.onclick=function(){var c=s.profile[el.dataset.m][+el.dataset.j];c.keep=!c.keep;renderGeno(s);renderSamples();drawEPG(s);preview();};});
+  q('#genoTable .addA').forEach(function(el){el.onkeydown=function(e){if(e.key!=='Enter')return;var v=el.value.trim();if(!v)return;var p=v.split(':');s.profile[el.dataset.m].push({allele:p[0].trim(),height:p[1]&&!isNaN(+p[1])?Math.round(+p[1]):null,flags:['manual'],keep:true});renderGeno(s);renderSamples();preview();};});
+}
+function drawEPG(s){
+  var cv=$('epg');if(!s.res||!s.res.channels||cv.style.display==='none')return;
+  var dpr=window.devicePixelRatio||1,W=cv.clientWidth||1000,chans=s.res.channels.filter(function(c){return S.dye==='all'?!c.isStd:(c.color===S.dye||('ch'+c.id)===S.dye);});
+  var rowH=S.dye==='all'?95:260,H=Math.max(120,rowH*chans.length+24);cv.style.height=H+'px';cv.width=W*dpr;cv.height=H*dpr;
+  var g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);g.font='10px system-ui';
+  var kit=S.calKit||S.kit,sized=s.res.ok;
+  var x0=60,x1=480;if(kit&&kit.markers.length&&sized){x0=Math.min.apply(null,kit.markers.map(function(m){return m.min!=null?m.min:999;}))-8;x1=Math.max.apply(null,kit.markers.map(function(m){return m.max!=null?m.max:0;}))+8;}if(!(x1>x0+20)){x0=60;x1=480;}
+  if(S.dye==='orange'&&sized){x0=Math.min(x0,s.res.sizing.pairs[0].size-10);x1=Math.max(x1,s.res.sizing.pairs[s.res.sizing.pairs.length-1].size+10);}
+  var L=46,R=W-8;
+  chans.forEach(function(c,ri){
+    var top=ri*rowH+4,bot=top+rowH-16;
+    var xs=sized?c.size:null,n=c.y.length;
+    var X=function(v){return L+(v-x0)/(x1-x0)*(R-L);};
+    var lo=sized?0:0,hiI=n-1;if(!sized){x0=0;x1=n;}
+    var ymax=50;for(var i=0;i<n;i++){var xv=sized?xs[i]:i;if(xv>=x0&&xv<=x1&&c.y[i]>ymax)ymax=c.y[i];}ymax*=1.12;
+    var Y=function(v){return bot-Math.max(0,v)/ymax*(bot-top-40);};
+    g.strokeStyle='#e5e8ee';g.beginPath();g.moveTo(L,bot+.5);g.lineTo(R,bot+.5);g.stroke();
+    g.fillStyle='#8a93a6';g.textAlign='right';g.fillText(Math.round(ymax/1.12),L-4,top+14);g.fillText('0',L-4,bot);
+    if(kit&&sized)kit.markers.forEach(function(m){if(m.color!==c.color||m.min==null||m.qc)return;g.fillStyle='rgba(31,95,191,.06)';g.fillRect(X(m.min),top,X(m.max)-X(m.min),bot-top);g.fillStyle='#55607a';g.textAlign='center';g.fillText(Core.canonMarker(m.name,opts().style),(X(m.min)+X(m.max))/2,top+9);});
+    g.strokeStyle=COLHEX[c.color]||'#555';g.lineWidth=1;g.beginPath();var started=false,lastPx=-1,pmax=-1e9,pmin=1e9;
+    for(i=0;i<n;i++){var xv2=sized?xs[i]:i;if(xv2<x0||xv2>x1)continue;var px=Math.round(X(xv2));if(px!==lastPx){if(lastPx>=0){g.lineTo(lastPx,Y(pmax));g.lineTo(lastPx,Y(pmin));}if(!started){g.moveTo(px,Y(c.y[i]));started=true;}lastPx=px;pmax=-1e9;pmin=1e9;}if(c.y[i]>pmax)pmax=c.y[i];if(c.y[i]<pmin)pmin=c.y[i];}
+    g.stroke();
+    if(c.isStd&&sized){g.fillStyle='#e07b00';g.textAlign='center';s.res.sizing.pairs.forEach(function(p){g.fillText(p.size,X(p.size),Y(p.height)-3);});}
+    if(s.profile&&sized)s.order.forEach(function(m){var mk=kit&&kit.markers.find(function(x){return x.name===m;});if(!mk||mk.color!==c.color)return;s.profile[m].forEach(function(a){if(a.size==null)return;var px=X(a.size),py=Y(a.height);g.textAlign='center';g.fillStyle=a.keep?'#111':'#aab';g.font=(a.keep?'bold ':'')+'10px system-ui';g.fillText(a.allele,px,py-12);g.font='9px system-ui';g.fillText(a.height,px,py-3);g.font='10px system-ui';});});
+    g.fillStyle='#8a93a6';g.textAlign='center';
+    var step=(x1-x0)>300?50:20;for(var t=Math.ceil(x0/step)*step;t<=x1;t+=step){g.fillText(t+(sized?'':''),X(t),bot+11);}
+    g.textAlign='left';g.fillStyle=COLHEX[c.color]||'#555';g.fillText((c.dyeName||'')+' · '+(c.color||'')+(sized?'':' (unsized, scans)'),L+4,top+20);
+  });
+}
+function downloadBlob(name,blob){try{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);}catch(e){}}
+function epgPNG(s,cb){var cv=$('epg');drawEPG(s);var W=cv.width,H=cv.height,o=document.createElement('canvas'),hdr=40*(window.devicePixelRatio||1);o.width=W;o.height=H+hdr;var g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.fillStyle='#111';g.font=(14*(window.devicePixelRatio||1))+'px system-ui';g.fillText(s.sampleName+'  ·  '+ROLE[s.role]+'  ·  '+s.file+'  ·  '+((S.calKit||S.kit||{}).name||''),12,26*(window.devicePixelRatio||1));g.drawImage(cv,0,hdr);o.toBlob(function(b){cb(b);});}
+$('pngEpg').onclick=function(){var s=S.samples[S.sel];if(!s||!s.res||!s.res.ok)return;epgPNG(s,function(b){downloadBlob(s.sampleName.replace(/[^\w.-]+/g,'_')+'_EPG.png',b);});};
+$('pngAll').onclick=function(){var list=S.samples.map(function(s,i){return i;}).filter(function(i){var s=S.samples[i];return s.res&&s.res.ok;}),k=0,keep=S.sel,keepDye=S.dye;S.dye='all';
+  (function next(){if(k>=list.length){S.dye=keepDye;select(keep);return;}var i=list[k++];S.sel=i;var s=S.samples[i];$('reviewCard').style.display='';$('epg').style.display='';epgPNG(s,function(b){downloadBlob(s.sampleName.replace(/[^\w.-]+/g,'_')+'_EPG.png',b);setTimeout(next,400);});})();};
+function stepSel(d){var n=S.samples.length;if(!n)return;var i=S.sel;for(var t=0;t<n;t++){i=(i+d+n)%n;if(S.samples[i].role!=='skip')break;}select(i);}
+$('prevS').onclick=function(){stepSel(-1);};$('nextS').onclick=function(){stepSel(1);};
+window.addEventListener('resize',function(){var s=S.samples[S.sel];if(s)drawEPG(s);});
+
+/* ---------- export ---------- */
+function isRef(s){return s.role!=='evidence';}
+function exportable(s){return s.profile&&s.role!=='ladder'&&s.role!=='skip';}
+function labelsFor(){
+  var count={},seen={},out=[];
+  S.samples.forEach(function(s){if(exportable(s)){var l=s.label||DEFLABEL[s.role];count[l]=(count[l]||0)+1;}});
+  S.samples.forEach(function(s){if(!exportable(s)){out.push(null);return;}var l=s.label||DEFLABEL[s.role];if(count[l]>1){seen[l]=(seen[l]||0)+1;l=l+seen[l];}out.push(l);});
+  return out;
+}
+function csvFor(s,label,kind){
+  var o=opts(),rows=Core.finalCalls(s.profile,s.order,o),name=$('useOrig').checked?s.sampleName.replace(/,/g,'_'):label;
+  if(kind==='allele')return Core.csvAlleles(name,rows,isRef(s),+$('colEv').value||4);
+  return Core.csvContinuous(name,rows,+$('colCont').value||6);
+}
+function fileFor(s,label,kind){return kind==='allele'?label+'_Autosomal.csv':'Continuous_'+label+(isRef(s)?'_Reference':'_Evidence')+'.csv';}
+function refWarn(s){if(!isRef(s)||!s.profile)return '';var o=opts(),rows=Core.finalCalls(s.profile,s.order,o),bad=rows.filter(function(r){return r.calls.length>2;}).map(function(r){return r.marker;});return bad.length?'# WARNING: reference with >2 alleles at '+bad.join(', ')+' — review before use\n':'';}
+function preview(){
+  var s=S.samples[S.sel];if(!s||!s.profile){$('preview').textContent=s?s.status:'Select a sample to preview its CSV.';return;}
+  var lab=labelsFor()[S.sel];
+  $('preview').textContent=refWarn(s)+'# '+fileFor(s,lab,'allele')+'\n'+csvFor(s,lab,'allele')+'\n# '+fileFor(s,lab,'cont')+'\n'+csvFor(s,lab,'cont');
+}
+function download(name,text){
+  $('preview').textContent='# '+name+'\n'+text;
+  try{var b=new Blob([text],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);}catch(e){}
+  var m=$('expMsg');m.style.display='';
+  setMsg(m,(inFrame?'Download is probably blocked in this preview — ':'Saved '+name+' to your Downloads folder. If it did not appear, ')+'the CSV text is shown below; click “Copy preview” and paste it into Notepad (save as .csv) or Excel.',inFrame?'warn':'ok');
+}
+var inFrame=false;try{inFrame=window.self!==window.top;}catch(e){inFrame=true;}
+if(inFrame)$('frameWarn').style.display='';
+function noCalls(s){var m=$('expMsg');m.style.display='';if(!s){setMsg(m,'Load and select a sample first.','warn');return true;}if(!s.profile){setMsg(m,'"'+s.sampleName+'" has no allele calls yet: '+(s.res&&s.res.ok?'load a kit definition in step 1 (GeneMapper Panels + Bins files, or a saved kit CSV) so peaks can be named as alleles. You can still download the sized peaks with “Peak table CSV”.':s.status),'warn');return true;}m.style.display='none';return false;}
+$('expAllele').onclick=function(){var s=S.samples[S.sel];if(noCalls(s))return;S.previewKind='allele';preview();var l=labelsFor()[S.sel];download(fileFor(s,l,'allele'),csvFor(s,l,'allele'));};
+$('expCont').onclick=function(){var s=S.samples[S.sel];if(noCalls(s))return;S.previewKind='cont';preview();var l=labelsFor()[S.sel];download(fileFor(s,l,'cont'),csvFor(s,l,'cont'));};
+$('expAll').onclick=function(){saveSettings();var labs=labelsFor(),i=0,jobs=[];
+  S.samples.forEach(function(s,k){if(!exportable(s))return;var l=labs[k];jobs.push([fileFor(s,l,'allele'),csvFor(s,l,'allele')]);if(!isRef(s)||$('contRefs').checked)jobs.push([fileFor(s,l,'cont'),csvFor(s,l,'cont')]);});
+  if(!jobs.length){noCalls(S.samples.find(function(s){return !s.profile;})||null);return;}
+  (function next(){if(i>=jobs.length)return;download(jobs[i][0],jobs[i][1]);i++;setTimeout(next,350);})();};
+$('expPeaks').onclick=function(){var rows=['SampleName,Dye,Colour,Size_bp,Height_RFU,Scan'],n=0;
+  S.samples.forEach(function(s){if(!s.res||!s.res.ok)return;n++;s.res.channels.forEach(function(c){if(c.isStd)return;c.peaks.forEach(function(p){if(p.size<55)return;rows.push([s.sampleName.replace(/,/g,'_'),c.dyeName||c.id,c.color,p.size.toFixed(2),p.height,Math.round(p.scan)].join(','));});});});
+  var m=$('expMsg');if(!n){m.style.display='';setMsg(m,'No sized .fsa/.hid samples to export.','warn');return;}m.style.display='none';
+  download('PeakTable.csv',rows.join('\n')+'\n');};
+$('copyPrev').onclick=function(){var t=$('preview').textContent.replace(/^# .*\n/,'');function selectPre(){var r=document.createRange();r.selectNodeContents($('preview'));var s=window.getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand('copy');}catch(e){}}
+  try{navigator.clipboard.writeText(t).then(function(){$('copyPrev').textContent='Copied';setTimeout(function(){$('copyPrev').textContent='Copy preview';},1200);},function(){selectPre();$('copyPrev').textContent='Selected — press Ctrl+C';});}catch(e){selectPre();$('copyPrev').textContent='Selected — press Ctrl+C';}};
+})();
+</script>
+</body>
+</html>

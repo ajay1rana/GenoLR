@@ -1,0 +1,8 @@
+{
+  "name": "Example table (23 loci, from legacy v16 software package)",
+  "population": "unspecified - demonstration only",
+  "source": "Frequency table supplied with legacy v16 software (origin not documented). Use only for training and testing; load a published population table for casework.",
+  "n": null,
+  "markers": 23,
+  "type": "A"
+}

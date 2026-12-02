@@ -1,0 +1,14 @@
+{
+  "case_id": "DEMO-2P-001",
+  "lab": {"name": "Central Forensic Science Laboratory, Hyderabad - Biology & DNA Division", "examiner": "Dr. A. K. Rana", "designation": "Assistant Director"},
+  "evidence": {"file": "Demo_Mixture_2P.csv"},
+  "references": {"Victim": "Demo_Victim.csv", "Accused": "Demo_Accused.csv"},
+  "frequencies": {"file": "Example_frequencies.csv", "min_freq": 0.001, "normalize": false},
+  "hp": {"contributors": ["Victim", "Accused"], "unknowns": 0},
+  "hd": {"contributors": ["Victim"], "unknowns": 1},
+  "theta": 0.01,
+  "analytical_threshold": 50,
+  "qualitative": {"run": true, "dropout": 0.1, "dropin": 0.05, "mle": true, "sensitivity": true, "dropout_simulation": true, "n_sim": 300},
+  "continuous": {"run": true, "dropin": 0.05, "lambda": 0.01, "stutter": false, "degradation": false, "n_starts": 6},
+  "validation": {"non_contributor_n": 200, "non_contributor_model": "qualitative", "mcmc_iter": 800}
+}

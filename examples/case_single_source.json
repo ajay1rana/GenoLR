@@ -1,0 +1,13 @@
+{
+  "case_id": "DEMO-SS-001",
+  "evidence": {"file": "Demo_SingleSource_Degraded.csv"},
+  "references": {"Accused": "Demo_Accused.csv"},
+  "frequencies": {"file": "Example_frequencies.csv"},
+  "hp": {"contributors": ["Accused"], "unknowns": 0},
+  "hd": {"contributors": [], "unknowns": 1},
+  "theta": 0.01,
+  "analytical_threshold": 50,
+  "qualitative": {"run": true, "dropout": 0.2, "dropin": 0.05},
+  "continuous": {"run": true, "dropin": 0.05, "lambda": 0.01},
+  "validation": {"non_contributor_n": 100, "non_contributor_model": "qualitative"}
+}

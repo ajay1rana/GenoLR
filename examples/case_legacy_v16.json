@@ -1,0 +1,12 @@
+{
+  "case_id": "LEGACY-v16-DATA",
+  "evidence": {"file": "legacy_v16/Mixture_Autosomal_heights.csv"},
+  "references": {"Victim": "legacy_v16/Victim_Autosomal.csv", "Accused": "legacy_v16/Accused_Autosomal.csv"},
+  "frequencies": {"file": "Example_frequencies.csv", "min_freq": 0.001, "normalize": false},
+  "hp": {"contributors": ["Victim", "Accused"], "unknowns": 0},
+  "hd": {"contributors": ["Victim"], "unknowns": 1},
+  "theta": 0.02,
+  "analytical_threshold": 50,
+  "qualitative": {"run": true, "dropout": 0.1, "dropin": 0.05},
+  "continuous": {"run": true, "dropin": 0.05, "lambda": 0.01}
+}
