@@ -1,5 +1,5 @@
 {
-  "title": "GenoLR: open-source probabilistic genotyping validated against LRmix and EuroForMix on casework with direct CE file analysis",
+  "title": "GenoLR: A Validated Platform for Forensic STR Analysis and Probabilistic Genotyping",
   "upload_type": "software",
   "description": "<p>GenoLR reads raw capillary-electrophoresis files (.hid, .fsa) directly, sizes them, calls alleles with bins from the run's allelic ladder, lets the analyst edit allele calls in the electropherogram, exports profiles as CSV files, and evaluates likelihood ratios for single-source and mixed STR profiles with semi-continuous, continuous (gamma peak-height) and Bayesian models, with court-oriented PDF reports.</p>",
   "creators": [
