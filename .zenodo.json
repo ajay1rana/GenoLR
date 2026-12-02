@@ -5,7 +5,7 @@
   "creators": [
     {"name": "Rana, Ajay Kumar", "affiliation": "Central Forensic Science Laboratory, Hyderabad, India"}
   ],
-  "license": "MIT",
+  "license": "mit",
   "keywords": ["forensic DNA", "probabilistic genotyping", "likelihood ratio", "DNA mixtures", "capillary electrophoresis", "STR"],
   "version": "1.0.0",
   "language": "eng"
