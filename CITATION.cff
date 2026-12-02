@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use GenoLR, please cite the software and the article describing it, together with the papers describing the underlying models."
-title: "GenoLR: open-source probabilistic genotyping validated against LRmix and EuroForMix on casework with direct CE file analysis"
+title: "GenoLR: A Validated Platform for Forensic STR Analysis and Probabilistic Genotyping"
 version: 1.0.0
 date-released: 2026-12-02
 authors:
